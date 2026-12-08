@@ -15,7 +15,7 @@ import { WhatsNewTooltip } from "./components/WhatsNewTooltip.tsx";
 import { ThemeDecorations } from "./components/ThemeDecorations.tsx";
 import { announce, focusHeading } from "./lib/a11y.ts";
 import { createAccountWhatsNew, watchTarget } from "./lib/accountWhatsNew.ts";
-import type { WhatsNewEntry } from "./lib/whatsNew.ts";
+import type { WhatsNewTooltipEntry } from "./lib/whatsNew.ts";
 import { whatsNew } from "./whatsNew.ts";
 import { AuthProvider, useAuth } from "./lib/auth.tsx";
 import { syncLocaleWithAccount } from "./lib/accountLocale.ts";
@@ -59,8 +59,8 @@ function Prefetch() {
 const tooltipAnchor = "--whats-new";
 
 /** A small change's tooltip, once the element it points at is on screen. */
-function TooltipOnTarget(props: { entry: WhatsNewEntry; onDismiss: () => void }) {
-  const target = watchTarget(props.entry.target ?? "", tooltipAnchor);
+function TooltipOnTarget(props: { entry: WhatsNewTooltipEntry; onDismiss: () => void }) {
+  const target = watchTarget(props.entry.target, tooltipAnchor);
   return (
     <Show when={target()}>
       {(el) => {

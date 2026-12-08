@@ -9,9 +9,10 @@ import type { WhatsNewEntry } from "./lib/whatsNew.ts";
  * - `version`: "next". The release tag doesn't exist yet; when it's pushed, the
  *   "What's new versions" workflow replaces every "next" with it on main. A build
  *   of the tag itself already counts "next" as that tag.
- * - `target`: for a small change, the `data-whats-new` value of the element it's
- *   about; it then shows as a tooltip on that element. Leave it out for a bigger
- *   change, which gets the card. Several unseen changes always share the card.
+ * - `display`: how it pops up after the update. "card" for a bigger change;
+ *   "tooltip" with a `target` (the `data-whats-new` value of the element it's about)
+ *   for a small one; "list" to only show it in the full list in Settings. More
+ *   than a couple of unseen tooltips share the card instead.
  *
  * Preview it on dev or a deploy preview with `?whatsNew` (everything after v1.1.2)
  * or `?whatsNew=<id>`.
@@ -25,12 +26,15 @@ export const whatsNew: WhatsNewEntry[] = [
       en: "After an update, the app now shows what changed. You can read every change again in Settings.",
       nl: "Na een update toont de app nu wat er veranderd is. Je kunt alle veranderingen teruglezen bij Instellingen.",
     },
+    display: "tooltip",
     target: "settings-tab",
   },
-  // Earlier releases, from their release notes. Everyone counts as having seen up to v1.1.2.
+  // Earlier releases, from their release notes. Everyone counts as having seen up to
+  // v1.1.2, so these only show in the full list.
   {
     id: "compact-buy-button",
     version: "v1.1.2",
+    display: "list",
     title: { en: "Tidier compact cards", nl: "Nettere compacte kaarten" },
     text: {
       en: "On compact cards, the buy button and Details now stay neatly in place, also on items without a price or link.",
@@ -40,6 +44,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "my-purchases",
     version: "v1.1.0",
+    display: "list",
     title: { en: "What I bought", nl: "Wat ik kocht" },
     text: {
       en: "Settings now lists everything you bought for upcoming occasions. Tick what has been delivered: only you see it, and you can show the tick on the lists too.",
@@ -49,6 +54,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "table-view",
     version: "v1.0.0",
+    display: "list",
     title: { en: "Table view", nl: "Tabelweergave" },
     text: {
       en: "On a wide screen you can now see a wish list as a table.",
@@ -58,6 +64,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "app-version",
     version: "v1.0.0",
+    display: "list",
     title: { en: "App version in Settings", nl: "App-versie bij Instellingen" },
     text: {
       en: "The bottom of the Settings page shows which version of the app you're using.",
@@ -67,6 +74,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "secret-santa-nudge",
     version: "v0.8.0",
+    display: "list",
     title: { en: "Nudge your Secret Santa", nl: "Por je Secret Santa" },
     text: {
       en: "Drawn for Secret Santa and your list is nearly empty? Your giver can anonymously ask you to add more wishes.",
@@ -76,6 +84,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "occasion-cleanup",
     version: "v0.8.0",
+    display: "list",
     title: { en: "Clean up after an occasion", nl: "Opruimen na een gelegenheid" },
     text: {
       en: "After an occasion, the app offers to remove the items that were bought for it. Uncheck an item to keep it on your list.",
@@ -85,6 +94,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "secret-santa",
     version: "v0.7.0",
+    display: "list",
     title: { en: "Secret Santa", nl: "Secret Santa" },
     text: {
       en: "Group managers can draw Secret Santa for an occasion. Everyone gets an email with the person they buy for.",
@@ -94,6 +104,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "wanted-level",
     version: "v0.7.0",
+    display: "list",
     title: { en: "How much do you want it?", nl: "Hoe graag wil je het?" },
     text: {
       en: 'Mark an item as "I really want this" or even more. Others see hearts, and lists can be sorted most wanted first.',
@@ -103,6 +114,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "compact-cards",
     version: "v0.7.0",
+    display: "list",
     title: { en: "Compact cards and price sorting", nl: "Compacte kaarten en sorteren op prijs" },
     text: {
       en: "Choose compact item cards in Settings to see more at once, and sort a list by price.",
@@ -112,6 +124,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "group-collapse",
     version: "v0.7.0",
+    display: "list",
     title: { en: "Fold group members away", nl: "Groepsleden inklappen" },
     text: {
       en: "On the groups page, members can be folded away so the page stays short.",
@@ -121,6 +134,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "item-pictures-upload",
     version: "v0.6.0",
+    display: "list",
     title: { en: "Your own pictures", nl: "Je eigen foto's" },
     text: {
       en: "Add up to 5 pictures to an item, from your phone or as a link.",
@@ -130,6 +144,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "item-descriptions",
     version: "v0.6.0",
+    display: "list",
     title: { en: "Descriptions", nl: "Beschrijvingen" },
     text: {
       en: "Items can have a description, with bold, lists and links.",
@@ -139,6 +154,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "item-questions",
     version: "v0.6.0",
+    display: "list",
     title: { en: "Ask anonymous questions", nl: "Stel anonieme vragen" },
     text: {
       en: "Not sure which size or colour? Ask about an item without the owner knowing who asked.",
@@ -148,6 +164,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "faster-lists",
     version: "v0.6.0",
+    display: "list",
     title: { en: "Faster lists", nl: "Snellere lijsten" },
     text: {
       en: "Groups and lists are loaded ahead, so switching between them is instant.",
@@ -157,6 +174,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "seasonal-themes",
     version: "v0.5.0",
+    display: "list",
     title: { en: "Seasonal themes", nl: "Seizoensthema's" },
     text: {
       en: "Around Sinterklaas, Christmas, New Year, Easter and Halloween the app dresses up. You can switch it off in Settings.",
@@ -166,6 +184,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "list-menu",
     version: "v0.5.0",
+    display: "list",
     title: { en: "Jump to any list", nl: "Spring naar elke lijst" },
     text: {
       en: "The menu next to a list's name now shows everyone in your groups.",
@@ -175,6 +194,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "link-lookup",
     version: "v0.5.0",
+    display: "list",
     title: { en: "Pictures and details from links", nl: "Foto's en gegevens uit links" },
     text: {
       en: "Paste a link in the item form and the app fills in the name, price and picture.",
@@ -184,6 +204,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "removed-bought-items",
     version: "v0.5.0",
+    display: "list",
     title: { en: "Removed after you bought it", nl: "Verwijderd nadat je het kocht" },
     text: {
       en: "If someone removes an item you already bought, you get an email and still see it as bought.",
@@ -193,6 +214,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "added-email",
     version: "v0.5.0",
+    display: "list",
     title: {
       en: "Email when you're added to a group",
       nl: "E-mail als je aan een groep wordt toegevoegd",
@@ -205,6 +227,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "redesign",
     version: "v0.4.0",
+    display: "list",
     title: { en: "A new look", nl: "Een nieuwe look" },
     text: {
       en: "A fresh design and a new app icon, a Settings page, and better support for screen readers and keyboards.",
@@ -214,6 +237,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "not-wanted",
     version: "v0.4.0",
+    display: "list",
     title: { en: "Please don't buy", nl: "Liever niet" },
     text: {
       en: "Add things you don't want to your list, so nobody buys them.",
@@ -223,6 +247,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "prices",
     version: "v0.4.0",
+    display: "list",
     title: { en: "Prices in your currency", nl: "Prijzen in jouw munt" },
     text: {
       en: "Items show their price, converted to the currency you pick in Settings.",
@@ -232,6 +257,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "next-occasion",
     version: "v0.4.0",
+    display: "list",
     title: { en: "Next occasion", nl: "Volgende gelegenheid" },
     text: {
       en: "The groups overview shows each group's next occasion.",
@@ -241,6 +267,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "longer-sign-in",
     version: "v0.4.0",
+    display: "list",
     title: { en: "Stay signed in", nl: "Blijf aangemeld" },
     text: {
       en: "You stay signed in longer, and signing out only signs out this device.",
@@ -250,6 +277,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "follow-lists",
     version: "v0.3.0",
+    display: "list",
     title: { en: "Follow wish lists", nl: "Verlanglijsten volgen" },
     text: {
       en: "Follow someone's list to get a daily email when items are added, removed or bought. Buying something follows the list for you.",
@@ -259,6 +287,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "occasions",
     version: "v0.3.0",
+    display: "list",
     title: { en: "Group occasions", nl: "Gelegenheden in groepen" },
     text: {
       en: "Groups can have occasions with a date, like a birthday or Christmas.",
@@ -268,6 +297,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "quick-add",
     version: "v0.3.0",
+    display: "list",
     title: { en: "Quick add", nl: "Snel toevoegen" },
     text: {
       en: "Type item after item without opening the form, or paste a link to add it with its name.",
@@ -277,6 +307,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "sort-bulk-edit",
     version: "v0.3.0",
+    display: "list",
     title: { en: "Sort, group and bulk edit", nl: "Sorteren, groeperen en samen bewerken" },
     text: {
       en: "Sort or group a list by category, and change or delete several items at once.",
@@ -286,6 +317,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "dutch",
     version: "v0.3.0",
+    display: "list",
     title: { en: "Nederlands", nl: "Nederlands" },
     text: {
       en: "The app speaks Dutch as well as English, and suggests categories as you type.",
@@ -295,6 +327,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "invites",
     version: "v0.2.0",
+    display: "list",
     title: { en: "Invite links and guardians", nl: "Uitnodigingslinks en voogden" },
     text: {
       en: "Invite people with a link or by email, and join a group only as a parent of your children.",
@@ -304,6 +337,7 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "first-version",
     version: "v0.1.0",
+    display: "list",
     title: { en: "Wishlister is here", nl: "Wishlister is er" },
     text: {
       en: "Share your wish list with family and friends, in groups, and mark what you bought so nobody buys the same gift twice.",

@@ -13,6 +13,18 @@ export type Localized = Record<Locale, string>;
 /** What a new entry says until its release is tagged; a workflow then fills in the tag. */
 export const NEXT = "next";
 
+/**
+ * How an entry pops up after the update that brings it. Every entry says so itself:
+ * - "card": a bigger change, in the card that opens on any page;
+ * - "tooltip": a small change, pointed out on the element with this `data-whats-new`
+ *   value once it's on screen;
+ * - "list": never pops up, only in the full list in Settings.
+ */
+export type WhatsNewDisplay =
+  | { display: "card" }
+  | { display: "tooltip"; target: string }
+  | { display: "list" };
+
 export type WhatsNewEntry = {
   /** Never changes: stories, tests and `?whatsNew=<id>` find it by this. */
   id: string;
@@ -20,17 +32,14 @@ export type WhatsNewEntry = {
   version: string;
   title: Localized;
   text: Localized;
-  /**
-   * A small change: shown as a tooltip on the element with this `data-whats-new`
-   * value, once it's on screen. Left out for a bigger change, which gets the card.
-   */
-  target?: string;
-};
+} & WhatsNewDisplay;
+
+export type WhatsNewTooltipEntry = WhatsNewEntry & { display: "tooltip" };
 
 /** How the unseen entries are shown: one card listing them all, or tooltips one by one. */
 export type WhatsNewShow =
   | { kind: "card"; entries: WhatsNewEntry[] }
-  | { kind: "tooltip"; entry: WhatsNewEntry };
+  | { kind: "tooltip"; entry: WhatsNewTooltipEntry };
 
 /** The last version before this feature: what accounts with nothing saved count as having seen. */
 export const BASELINE_VERSION = "v1.1.2";
@@ -84,17 +93,22 @@ export function unseenEntries(
   );
 }
 
+const isTooltip = (entry: WhatsNewEntry): entry is WhatsNewTooltipEntry =>
+  entry.display === "tooltip";
+
 /**
- * Tooltips when every unseen entry is a small change and there are only a few,
- * shown one at a time (oldest first, as they came). Otherwise one card with them all.
+ * Tooltips when every unseen entry that pops up is a tooltip and there are only a few,
+ * shown one at a time (oldest first, as they came). Otherwise one card with them all,
+ * tooltips included: they skipped a few updates. "list" entries never pop up.
  */
 export function chooseShow(unseen: readonly WhatsNewEntry[]): WhatsNewShow | undefined {
-  if (unseen.length === 0) return undefined;
-  const allSmall = unseen.every((entry) => entry.target);
-  if (allSmall && unseen.length <= MAX_TOOLTIPS) {
-    return { kind: "tooltip", entry: unseen[unseen.length - 1] };
+  const shown = unseen.filter((entry) => entry.display !== "list");
+  if (shown.length === 0) return undefined;
+  const tooltips = shown.filter(isTooltip);
+  if (tooltips.length === shown.length && tooltips.length <= MAX_TOOLTIPS) {
+    return { kind: "tooltip", entry: tooltips[tooltips.length - 1] };
   }
-  return { kind: "card", entries: [...unseen] };
+  return { kind: "card", entries: shown };
 }
 
 /** The version to show beside an entry in the full list; nothing while it's still upcoming. */

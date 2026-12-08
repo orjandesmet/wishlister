@@ -18,7 +18,7 @@ const entry = (id: string, version: string, target?: string): WhatsNewEntry => (
   version,
   title: { en: id, nl: id },
   text: { en: id, nl: id },
-  target,
+  ...(target ? { display: "tooltip", target } : { display: "card" }),
 });
 
 const old = entry("old", "v0.1.0");
@@ -84,6 +84,12 @@ describe("chooseShow", () => {
 
   it("points out a few small changes one by one, oldest first", () => {
     expect(chooseShow([upcoming, small])).toEqual({ kind: "tooltip", entry: small });
+  });
+
+  it("never pops up list-only entries", () => {
+    const quiet: WhatsNewEntry = { ...big, id: "quiet", display: "list" };
+    expect(chooseShow([quiet])).toBeUndefined();
+    expect(chooseShow([small, quiet])).toEqual({ kind: "tooltip", entry: small });
   });
 
   it("uses the card when one change is big", () => {

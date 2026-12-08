@@ -7,6 +7,7 @@ import { WhatsNewCard } from "./WhatsNewCard.tsx";
 const suggestions: WhatsNewEntry = {
   id: "story-suggestions",
   version: "next",
+  display: "card",
   title: { en: "Suggest gifts", nl: "Stel cadeaus voor" },
   text: {
     en: "Add a suggestion to someone else's list. They never see it, but everyone else can buy it.",
