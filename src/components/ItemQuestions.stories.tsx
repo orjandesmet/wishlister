@@ -78,6 +78,29 @@ export const Owner: Story = {
   },
 };
 
+/** About a suggestion (#191): the answer comes from "the suggester", never a name. */
+export const AboutASuggestion: Story = {
+  args: {
+    questions: [{ ...answered, answerer_name: null }, open],
+    suggestion: true,
+    open: true,
+  },
+};
+
+/** You suggested it: you answer, and your name stays out of it. */
+export const SuggesterAnswers: Story = {
+  args: {
+    questions: [
+      { ...answered, answerer_name: null },
+      { ...open, mine: false },
+    ],
+    suggestion: true,
+    canAsk: false,
+    canAnswer: true,
+    open: true,
+  },
+};
+
 /** Your own list with nothing asked: no button at all. */
 export const OwnerNoQuestions: Story = {
   args: { canAsk: false, canAnswer: true },

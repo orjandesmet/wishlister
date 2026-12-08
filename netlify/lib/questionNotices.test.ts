@@ -91,4 +91,31 @@ describe("buildQuestionEmails", () => {
     expect(email.html).toContain("<strong>&lt;b&gt;Mug&lt;/b&gt;</strong>");
     expect(email.html).toContain("Big &lt;or&gt; small?<br>Or medium?");
   });
+
+  it("asks the suggester about their suggestion", () => {
+    const [email] = buildQuestionEmails(
+      [row({ own_list: false, suggestion: true, email: "bert@example.com" })],
+      "https://wishlister.example",
+    );
+    expect(email.to).toBe("bert@example.com");
+    expect(email.text).toContain(
+      `Someone asked a question about "Scarf", which you suggested for Anna's wishlist.`,
+    );
+    expect(email.text).toContain("Your answer shows as from the suggester, without your name.");
+  });
+
+  it("never names who answered about a suggestion", () => {
+    const [email] = buildQuestionEmails(
+      [row({ kind: "answer", answer: "Red", answerer_name: null, suggestion: true })],
+      "https://wishlister.example",
+    );
+    expect(email.text).toContain(
+      `The suggester answered your question about "Scarf" on Anna's wishlist.`,
+    );
+    const [nl] = buildQuestionEmails(
+      [row({ kind: "changed", answer: "Rood", locale: "nl", suggestion: true })],
+      "https://wishlister.example",
+    );
+    expect(nl.text).toContain("Wie het voorstelde heeft het antwoord op je vraag");
+  });
 });

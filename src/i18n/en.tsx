@@ -320,6 +320,7 @@ export const en = {
       `Picture ${p.number} of ${p.count} of ${p.name}`,
     onlyVisibleIn: (p: { groups: JSX.Element }) => <>Only visible in {p.groups}</>,
     private: "Not shared with any group",
+    suggested: "Suggested by someone else",
     youBought: "You bought this",
     undo: "Undo",
     delivered: "Delivered",
@@ -351,6 +352,9 @@ export const en = {
     questionLabel: "Question",
     answerLabel: "Answer",
     answerFrom: (p: { name: string }) => `Answer from ${p.name}`,
+    answerFromSuggester: "Answer from the suggester",
+    anonymousSuggester:
+      "Nobody sees who asked. Your answer shows as from the suggester, without your name.",
     notAnswered: "Not answered yet.",
     yours: "You asked this.",
     yourAnswer: "Your answer",
@@ -359,6 +363,7 @@ export const en = {
     change: "Change answer",
     yourQuestion: "Your question",
     askHint: "The list's owner gets an email, and you get one when they answer.",
+    askHintSuggestion: "Whoever suggested it gets an email, and you get one when they answer.",
     send: "Ask anonymously",
     closed: "It's bought, so nobody can ask anything new.",
   },
@@ -590,6 +595,16 @@ export const en = {
     uncheckHint: "Uncheck what you'd like to keep on the list: it can be bought again.",
     ok: "OK",
     done: "Your list is cleaned up.",
+  },
+  suggestions: {
+    add: "Suggest an item",
+    hint: (p: { name: string }) =>
+      `${p.name} won't see it. The others see it as suggested by someone else, not by you.`,
+    addTitle: (p: { name: string }) =>
+      p.name ? `Suggest something for ${p.name}` : "Suggest an item",
+    editTitle: "Edit suggestion",
+    formHint: (p: { name: string }) =>
+      `${p.name} never sees suggestions. The others see it as "suggested by someone else", and questions about it come to you.`,
   },
   wishlist: {
     fallbackTitle: "Wishlist",

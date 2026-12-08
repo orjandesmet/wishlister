@@ -313,6 +313,7 @@ export const nl: Dictionary = {
     pictureNumberOf: (p) => `Afbeelding ${p.number} van ${p.count} van ${p.name}`,
     onlyVisibleIn: (p) => <>Alleen zichtbaar in {p.groups}</>,
     private: "Met geen enkele groep gedeeld",
+    suggested: "Voorgesteld door iemand anders",
     youBought: "Jij hebt dit gekocht",
     undo: "Ongedaan maken",
     delivered: "Geleverd",
@@ -344,6 +345,9 @@ export const nl: Dictionary = {
     questionLabel: "Vraag",
     answerLabel: "Antwoord",
     answerFrom: (p: { name: string }) => `Antwoord van ${p.name}`,
+    answerFromSuggester: "Antwoord van wie het voorstelde",
+    anonymousSuggester:
+      "Niemand ziet wie de vraag stelde. Je antwoord staat er zonder je naam bij, als antwoord van wie het voorstelde.",
     notAnswered: "Nog niet beantwoord.",
     yours: "Jij stelde deze vraag.",
     yourAnswer: "Je antwoord",
@@ -353,6 +357,8 @@ export const nl: Dictionary = {
     yourQuestion: "Je vraag",
     askHint:
       "De eigenaar van het lijstje krijgt een e-mail, en jij krijgt er een als ze antwoorden.",
+    askHintSuggestion:
+      "Wie het voorstelde krijgt een e-mail, en jij krijgt er een als die antwoordt.",
     send: "Anoniem vragen",
     closed: "Het is al gekocht, dus er kunnen geen nieuwe vragen meer bij.",
   },
@@ -580,6 +586,15 @@ export const nl: Dictionary = {
     uncheckHint: "Vink uit wat je op de lijst wilt houden: dat kan dan opnieuw gekocht worden.",
     ok: "OK",
     done: "Je lijst is opgeruimd.",
+  },
+  suggestions: {
+    add: "Iets voorstellen",
+    hint: (p) =>
+      `${p.name} ziet het niet. De anderen zien dat iemand anders het voorstelde, niet dat jij het was.`,
+    addTitle: (p) => (p.name ? `Iets voorstellen voor ${p.name}` : "Iets voorstellen"),
+    editTitle: "Voorstel aanpassen",
+    formHint: (p) =>
+      `${p.name} ziet voorstellen nooit. De anderen zien "voorgesteld door iemand anders", en vragen erover komen bij jou terecht.`,
   },
   wishlist: {
     fallbackTitle: "Verlanglijstje",

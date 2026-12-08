@@ -189,6 +189,7 @@ export const AppRoutes = () => (
       <Route path="/children/:profileId" component={freshPer("profileId", ChildSettings)} />
       <Route path="/lists/:profileId" component={freshPer("profileId", WishList)} />
       <Route path="/lists/:profileId/items/new" component={freshPer("profileId", ItemForm)} />
+      <Route path="/lists/:profileId/suggest" component={freshPer("profileId", ItemForm)} />
       <Route path="/items/:itemId/edit" component={freshPer("itemId", ItemForm)} />
       <Route path="/join/:code" component={freshPer("code", Join)} />
     </Route>

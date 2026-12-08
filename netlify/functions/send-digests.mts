@@ -1,6 +1,7 @@
 /// <reference types="node" />
 // Netlify Scheduled Function: every evening, emails everyone who follows a list
-// what was added, removed or bought on it since the last run (#27).
+// what was added, removed or bought on it since the last run (#27), and removes the
+// suggestions bought for an occasion that has passed (#191).
 //
 // The database works out who hears about what (pending_digest()), including who
 // may see which item and purchase. This only builds and sends the emails, then
@@ -47,6 +48,12 @@ export default async () => {
 
   const { error } = await admin.rpc("digest_sent", { upto });
   if (error) throw new Error(`Couldn't record the digest: ${error.message}`);
+
+  // Suggestions (#191) bought for an occasion that has passed go for good: the list's
+  // owner never saw them, so nobody else would clean them up. Tomorrow tries again.
+  const { data: removed, error: removeError } = await admin.rpc("remove_past_suggestions");
+  if (removeError) console.error(`Removing past suggestions failed: ${removeError.message}`);
+  else console.log(`Past suggestions removed: ${removed}`);
 };
 
 // 17:00 UTC: early evening in Belgium (18:00 in winter, 19:00 in summer).

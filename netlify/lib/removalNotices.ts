@@ -20,6 +20,11 @@ export type RemovalRow = {
   occasion_name: string | null;
   email: string;
   locale: string;
+  /**
+   * A suggestion (#191), removed by its suggester or a child's parent: the list's
+   * owner never saw it. Missing before migration 20261208120000.
+   */
+  suggestion?: boolean;
 };
 
 type Texts = {
@@ -27,6 +32,9 @@ type Texts = {
   /** `item` and `list` come escaped for the HTML version. */
   removed: (item: string, list: string) => string;
   youBought: (occasion: string | null) => string;
+  suggestionSubject: (item: string, list: string) => string;
+  suggestionRemoved: (item: string, list: string) => string;
+  youBoughtSuggestion: (occasion: string | null) => string;
   cancel: string;
   keep: string;
   open: string;
@@ -39,6 +47,11 @@ const texts: Record<EmailLocale, Texts> = {
     removed: (item, list) => `${list} removed ${item} from their wishlist.`,
     youBought: (occasion) =>
       `You marked it as bought${occasion ? ` for ${occasion}` : ""}. They don't know that.`,
+    suggestionSubject: (item, list) => `The suggestion "${item}" for ${list} was removed`,
+    suggestionRemoved: (item, list) =>
+      `${item}, suggested for ${list}'s wishlist, was removed by whoever suggested it, or by a parent.`,
+    youBoughtSuggestion: (occasion) =>
+      `You marked it as bought${occasion ? ` for ${occasion}` : ""}.`,
     cancel:
       'Can you still cancel your order? Then undo "I bought this" in the app, and the item is gone for good.',
     keep: "If you keep it, the others still see it as bought, so nobody buys it twice.",
@@ -50,6 +63,10 @@ const texts: Record<EmailLocale, Texts> = {
     removed: (item, list) => `${list} heeft ${item} van het lijstje gehaald.`,
     youBought: (occasion) =>
       `Jij had het gekocht${occasion ? ` voor ${occasion}` : ""}. Dat weten ze niet.`,
+    suggestionSubject: (item, list) => `Het voorstel "${item}" voor ${list} is verwijderd`,
+    suggestionRemoved: (item, list) =>
+      `${item}, voorgesteld voor het verlanglijstje van ${list}, is verwijderd door wie het voorstelde, of door een ouder.`,
+    youBoughtSuggestion: (occasion) => `Jij had het gekocht${occasion ? ` voor ${occasion}` : ""}.`,
     cancel:
       'Kun je je bestelling nog annuleren? Maak dan "Ik heb dit gekocht" ongedaan in de app, dan verdwijnt het voorgoed.',
     keep: "Hou je het, dan zien de anderen het nog als gekocht, zodat niemand het dubbel koopt.",
@@ -64,17 +81,20 @@ export function buildRemovalEmails(rows: RemovalRow[], siteUrl: string): Email[]
   return rows.map((row) => {
     const t = textsFor(texts, row.locale);
     const listUrl = `${site}/lists/${row.list_id}`;
+    const removed = row.suggestion ? t.suggestionRemoved : t.removed;
+    const youBought = row.suggestion ? t.youBoughtSuggestion : t.youBought;
+    const subject = row.suggestion ? t.suggestionSubject : t.subject;
     const html = [
-      `<p>${t.removed(`<strong>${escapeHtml(row.item_name)}</strong>`, escapeHtml(row.list_name))}</p>`,
-      `<p>${escapeHtml(t.youBought(row.occasion_name))}</p>`,
+      `<p>${removed(`<strong>${escapeHtml(row.item_name)}</strong>`, escapeHtml(row.list_name))}</p>`,
+      `<p>${escapeHtml(youBought(row.occasion_name))}</p>`,
       `<p>${escapeHtml(t.cancel)}</p>`,
       `<p>${escapeHtml(t.keep)}</p>`,
       `<p><a href="${listUrl}">${t.open}</a></p>`,
       footerHtml(t.footer),
     ].join("\n");
     const text = [
-      t.removed(`"${row.item_name}"`, row.list_name),
-      t.youBought(row.occasion_name),
+      removed(`"${row.item_name}"`, row.list_name),
+      youBought(row.occasion_name),
       t.cancel,
       t.keep,
       `${t.open}: ${listUrl}`,
@@ -82,7 +102,7 @@ export function buildRemovalEmails(rows: RemovalRow[], siteUrl: string): Email[]
     ].join("\n\n");
     return {
       to: row.email,
-      subject: t.subject(row.item_name, row.list_name),
+      subject: subject(row.item_name, row.list_name),
       html,
       text,
     };

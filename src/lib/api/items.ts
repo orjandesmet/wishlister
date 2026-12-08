@@ -30,6 +30,11 @@ export type Item = {
    * it: the item stays, shown as bought, until the buyer undoes the purchase.
    */
   removed_at: string | null;
+  /**
+   * Suggested by someone else (#191): never shown to the list's owner. Always in all
+   * groups, never "please don't buy", and no wanted level of its own.
+   */
+  suggested: boolean;
 };
 /** 1 "I want this", 2 "I really want this", 3 "I really, really, REALLY want this". */
 export type WantedLevel = 1 | 2 | 3;
@@ -51,7 +56,7 @@ export type ItemInput = {
 };
 
 const ITEM_COLUMNS =
-  "id, profile_id, name, url, category, description, visible_in_all_groups, not_wanted, wanted_level, item_groups(group_id), price, price_currency, image_url, item_pictures(id, path, url, position), removed_at";
+  "id, profile_id, name, url, category, description, visible_in_all_groups, not_wanted, wanted_level, item_groups(group_id), price, price_currency, image_url, item_pictures(id, path, url, position), removed_at, suggested";
 
 export async function getItems(profileId: ProfileId): Promise<Item[]> {
   return must(
@@ -101,11 +106,16 @@ function itemColumns(input: ItemInput) {
   };
 }
 
-export async function addItem(profileId: ProfileId, input: ItemInput): Promise<ItemId> {
+/** `suggested`: a suggestion for someone else's list (see suggestionInput). */
+export async function addItem(
+  profileId: ProfileId,
+  input: ItemInput,
+  suggested = false,
+): Promise<ItemId> {
   const { id } = must(
     await supabase
       .from("items")
-      .insert({ profile_id: profileId, ...itemColumns(input) })
+      .insert({ profile_id: profileId, ...itemColumns(input), ...(suggested ? { suggested } : {}) })
       .select("id")
       .single(),
   ) as { id: ItemId };
@@ -125,6 +135,14 @@ export async function updateItem(itemId: ItemId, input: ItemInput) {
 export async function deleteItem(itemId: ItemId) {
   must(await supabase.from("items").delete().eq("id", itemId));
   void notifyBuyers();
+}
+
+/**
+ * The suggestions on this list that you made yourself, so you can edit them. Nobody
+ * else learns who made a suggestion.
+ */
+export async function getMySuggestions(profileId: ProfileId): Promise<ItemId[]> {
+  return must(await supabase.rpc("my_suggestions", { target_profile: profileId })) as ItemId[];
 }
 
 /** Which groups see an item: all of them, or only these (none at all when empty). */

@@ -49,4 +49,15 @@ describe("buildRemovalEmails", () => {
     expect(email.html).toContain("Tom &amp; Jo removed <strong>&lt;b&gt;Mug&lt;/b&gt;</strong>");
     expect(email.text).toContain('Tom & Jo removed "<b>Mug</b>"');
   });
+
+  it("says when it was a suggestion, which the owner never saw", () => {
+    const [email] = buildRemovalEmails(
+      [row({ suggestion: true, occasion_name: "Christmas" })],
+      "https://wishlister.example",
+    );
+    expect(email.subject).toBe('The suggestion "LEGO bonsai" for Anna was removed');
+    expect(email.text).toContain(`"LEGO bonsai", suggested for Anna's wishlist, was removed`);
+    expect(email.text).toContain("You marked it as bought for Christmas.");
+    expect(email.text).not.toContain("They don't know that.");
+  });
 });

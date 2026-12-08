@@ -205,6 +205,15 @@
     color: var(--muted);
   }
 
+  /* Edit and Remove under your own suggestion's name. */
+  .nameActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 4px;
+    font-weight: 400;
+  }
+
   .wanted {
     white-space: nowrap;
   }

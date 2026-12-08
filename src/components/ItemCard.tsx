@@ -42,7 +42,10 @@ import { WantedLevelText } from "./WantedLevelText.tsx";
 export type ItemCardProps = {
   item: Item;
   purchase: PurchaseState;
-  /** Your own list, or a child's list you manage: shows Edit and Remove. */
+  /**
+   * Your own list, or a child's list you manage: shows Edit and Remove. For a
+   * suggestion: you made it, or it's on a child's list you manage.
+   */
   canEdit: boolean;
   /** Names of the groups the item is limited to, shown to editors. */
   groupNames: string[];
@@ -319,6 +322,17 @@ export function ItemCard(props: ItemCardProps) {
           />
         </Show>
         <div id={contentId} class={styles.content}>
+          <Show when={props.item.suggested}>
+            <p class={`${styles.suggestedNote} ${u.small}`}>
+              {/* Lucide "lightbulb" (ISC licence). */}
+              <Icon>
+                <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+                <path d="M9 18h6" />
+                <path d="M10 22h4" />
+              </Icon>
+              {t("item.suggested")}
+            </p>
+          </Show>
           <Show when={props.item.not_wanted}>
             <p class={`${styles.warning} ${styles.notWantedNote}`}>
               {/* Lucide "ban" (ISC licence). */}
@@ -364,7 +378,8 @@ export function ItemCard(props: ItemCardProps) {
                 <WantedLevel
                   level={props.item.wanted_level}
                   name={props.item.name}
-                  onChange={props.canEdit ? props.onChangeWant : undefined}
+                  // How much a suggestion is wanted is the owner's to say, and they never see it.
+                  onChange={props.canEdit && !props.item.suggested ? props.onChangeWant : undefined}
                 />
               </Show>
             </div>

@@ -42,6 +42,7 @@ const item = (overrides: Partial<Item> = {}): Item => ({
   image_url: null,
   item_pictures: [],
   removed_at: null,
+  suggested: false,
   ...overrides,
 });
 

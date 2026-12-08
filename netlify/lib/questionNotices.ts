@@ -27,12 +27,21 @@ export type QuestionRow = {
   own_list: boolean;
   email: string;
   locale: string;
+  /**
+   * About a suggestion (#191): the question went to its suggester, and an answer
+   * comes from "the suggester", without a name. Missing before migration 20261208120000.
+   */
+  suggestion?: boolean;
 };
 
 type Texts = {
   questionSubject: (item: string) => string;
   /** `item` and `list` come escaped for the HTML version. */
   asked: (item: string, list: string, ownList: boolean) => string;
+  /** A question about something you suggested for someone else's list. */
+  askedSuggestion: (item: string, list: string) => string;
+  /** Who answered a question about a suggestion. */
+  suggester: string;
   answerSubject: (item: string) => string;
   answered: (item: string, list: string, answerer: string | null) => string;
   changedSubject: (item: string) => string;
@@ -42,6 +51,7 @@ type Texts = {
   openToAnswer: string;
   open: string;
   questionFooter: string;
+  suggestionFooter: string;
   answerFooter: string;
 };
 
@@ -52,6 +62,9 @@ const texts: Record<EmailLocale, Texts> = {
       ownList
         ? `Someone asked a question about ${item} on your wishlist.`
         : `Someone asked a question about ${item} on ${list}'s wishlist.`,
+    askedSuggestion: (item, list) =>
+      `Someone asked a question about ${item}, which you suggested for ${list}'s wishlist.`,
+    suggester: "The suggester",
     answerSubject: (item) => `Your question about "${item}" was answered`,
     answered: (item, list, answerer) =>
       `${answerer ?? list} answered your question about ${item} on ${list}'s wishlist.`,
@@ -64,6 +77,8 @@ const texts: Record<EmailLocale, Texts> = {
     open: "Open the list",
     questionFooter:
       "Questions are anonymous: nobody sees who asked. Your answer shows with your name.",
+    suggestionFooter:
+      "Questions are anonymous: nobody sees who asked. Your answer shows as from the suggester, without your name.",
     answerFooter: "You get this email because you asked this question in Wishlister.",
   },
   nl: {
@@ -72,6 +87,9 @@ const texts: Record<EmailLocale, Texts> = {
       ownList
         ? `Iemand heeft een vraag gesteld over ${item} op je verlanglijstje.`
         : `Iemand heeft een vraag gesteld over ${item} op het verlanglijstje van ${list}.`,
+    askedSuggestion: (item, list) =>
+      `Iemand heeft een vraag gesteld over ${item}, dat jij voorstelde voor het verlanglijstje van ${list}.`,
+    suggester: "Wie het voorstelde",
     answerSubject: (item) => `Je vraag over "${item}" is beantwoord`,
     answered: (item, list, answerer) =>
       `${answerer ?? list} heeft je vraag over ${item} op het verlanglijstje van ${list} beantwoord.`,
@@ -84,6 +102,8 @@ const texts: Record<EmailLocale, Texts> = {
     open: "Lijstje openen",
     questionFooter:
       "Vragen zijn anoniem: niemand ziet wie ze stelde. Je antwoord staat er met je naam bij.",
+    suggestionFooter:
+      "Vragen zijn anoniem: niemand ziet wie ze stelde. Je antwoord staat er zonder je naam bij, als antwoord van wie het voorstelde.",
     answerFooter: "Je krijgt deze e-mail omdat je deze vraag gesteld hebt in Wishlister.",
   },
 };
@@ -104,24 +124,31 @@ export function buildQuestionEmails(rows: QuestionRow[], siteUrl: string): Email
     const list = escapeHtml(row.list_name);
 
     if (row.kind === "question") {
+      const asked = (itemText: string, listText: string) =>
+        row.suggestion
+          ? t.askedSuggestion(itemText, listText)
+          : t.asked(itemText, listText, row.own_list);
+      const footer = row.suggestion ? t.suggestionFooter : t.questionFooter;
       return {
         to: row.email,
         subject: t.questionSubject(row.item_name),
         html: [
-          `<p>${t.asked(item, list, row.own_list)}</p>`,
+          `<p>${asked(item, list)}</p>`,
           quoteHtml(t.question, row.question),
           `<p><a href="${link}">${t.openToAnswer}</a></p>`,
-          footerHtml(t.questionFooter),
+          footerHtml(footer),
         ].join("\n"),
         text: [
-          t.asked(`"${row.item_name}"`, row.list_name, row.own_list),
+          asked(`"${row.item_name}"`, row.list_name),
           `${t.question}: ${row.question}`,
           `${t.openToAnswer}: ${link}`,
-          t.questionFooter,
+          footer,
         ].join("\n\n"),
       };
     }
-    const answerer = row.answerer_name ? escapeHtml(row.answerer_name) : null;
+    // About a suggestion, never a name: the suggester stays anonymous.
+    const answererName = row.suggestion ? t.suggester : row.answerer_name;
+    const answerer = answererName ? escapeHtml(answererName) : null;
     const changed = row.kind === "changed";
     const intro = changed ? t.changed : t.answered;
     return {
@@ -135,7 +162,7 @@ export function buildQuestionEmails(rows: QuestionRow[], siteUrl: string): Email
         footerHtml(t.answerFooter),
       ].join("\n"),
       text: [
-        intro(`"${row.item_name}"`, row.list_name, row.answerer_name),
+        intro(`"${row.item_name}"`, row.list_name, answererName),
         `${t.question}: ${row.question}`,
         `${t.answer}: ${row.answer ?? ""}`,
         `${t.open}: ${link}`,
