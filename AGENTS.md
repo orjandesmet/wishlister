@@ -29,3 +29,17 @@ release. Add a tool name to select part of the graph. For example, run
 - [ ] If setup, runtime, or package-manager behavior looks wrong, run `vp env doctor` and include its output when asking for help.
 
 <!--VITE PLUS END-->
+
+## What's New
+
+When you add something users will notice, add an entry for it at the top of the list in `src/whatsNew.ts`, in the same change. Fixes and behind-the-scenes work don't get one.
+
+- Write `title` and `text` in both English (`en`) and Dutch (`nl`).
+- Give it a short `id` that never changes, and `version: "next"`. A workflow fills in the release tag.
+- Set `display`, which decides how the entry pops up after an update:
+  - `"card"`: a bigger change, in a card that opens on any page.
+  - `"tooltip"`: a small change, pointed out on one element. Also set `target` to that element's `data-whats-new` value.
+  - `"list"`: no pop-up, only in the full list in Settings.
+- If it's not clear which `display` fits, ask. Don't assume one.
+
+The comment at the top of `src/whatsNew.ts` explains how to preview an entry.
