@@ -19,6 +19,16 @@ import type { WhatsNewEntry } from "./lib/whatsNew.ts";
  */
 export const whatsNew: WhatsNewEntry[] = [
   {
+    id: "suggestions",
+    version: "next",
+    display: "card",
+    title: { en: "Suggest items for others", nl: "Iets voorstellen voor anderen" },
+    text: {
+      en: "On someone else's list you can now suggest an item. They never see it; the others see it as suggested by someone else, and questions about it come to you.",
+      nl: "Op het lijstje van iemand anders kun je nu iets voorstellen. Zij zien het nooit; de anderen zien dat iemand anders het voorstelde, en vragen erover komen bij jou terecht.",
+    },
+  },
+  {
     id: "whats-new",
     version: "next",
     title: { en: "What's new", nl: "Wat is er nieuw" },
