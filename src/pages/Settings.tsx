@@ -205,12 +205,6 @@ export default function Settings() {
           void changeFollows(() => unfollowAll(me().profile.id));
         }}
       />
-      <Button variant="secondary" onClick={() => setShowWhatsNew(true)}>
-        {t("whatsNew.showAll")}
-      </Button>
-      <Show when={showWhatsNew()}>
-        <WhatsNewCard all entries={allWhatsNew} onClose={() => setShowWhatsNew(false)} />
-      </Show>
       <Show when={runner.error()}>
         <p class={u.error} role="alert">
           {runner.error()}
@@ -219,12 +213,20 @@ export default function Settings() {
       <Button variant="secondary" danger onClick={() => void signOutHere()}>
         {t("account.signOut")}
       </Button>
-      <Show when={import.meta.env.VITE_APP_VERSION}>
-        {(version) => (
-          <p class={`${u.muted} ${u.small} ${u.center}`}>
-            {t("account.version", { version: version() })}
-          </p>
-        )}
+      <p class={`${u.muted} ${u.small} ${u.center}`}>
+        <Show when={import.meta.env.VITE_APP_VERSION}>
+          {(version) => <>{t("account.version", { version: version() })} · </>}
+        </Show>
+        <Button
+          variant="link"
+          style={{ "font-size": "inherit" }}
+          onClick={() => setShowWhatsNew(true)}
+        >
+          {t("whatsNew.showAll")}
+        </Button>
+      </p>
+      <Show when={showWhatsNew()}>
+        <WhatsNewCard all entries={allWhatsNew} onClose={() => setShowWhatsNew(false)} />
       </Show>
     </>
   );
