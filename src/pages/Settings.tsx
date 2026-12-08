@@ -40,6 +40,8 @@ import { Button } from "../components/Button.tsx";
 import { Card } from "../components/Card.tsx";
 import { Person } from "../components/Person.tsx";
 import { usePageTitle } from "../lib/a11y.ts";
+import { WhatsNewCard } from "../components/WhatsNewCard.tsx";
+import { whatsNew } from "../whatsNew.ts";
 
 /** Your name, language, currency, seasonal themes and how lists look, the children you look after, what you bought, and signing out. */
 export default function Settings() {
@@ -123,6 +125,9 @@ export default function Settings() {
 
   usePageTitle(() => t("account.title"));
 
+  const [showWhatsNew, setShowWhatsNew] = createSignal(false);
+  const allWhatsNew = whatsNew.toSorted((a, b) => b.date.localeCompare(a.date));
+
   return (
     <>
       <h1>{t("account.title")}</h1>
@@ -199,6 +204,12 @@ export default function Settings() {
           void changeFollows(() => unfollowAll(me().profile.id));
         }}
       />
+      <Button variant="secondary" onClick={() => setShowWhatsNew(true)}>
+        {t("whatsNew.showAll")}
+      </Button>
+      <Show when={showWhatsNew()}>
+        <WhatsNewCard all entries={allWhatsNew} onClose={() => setShowWhatsNew(false)} />
+      </Show>
       <Show when={runner.error()}>
         <p class={u.error} role="alert">
           {runner.error()}

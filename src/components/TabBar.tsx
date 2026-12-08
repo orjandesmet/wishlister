@@ -67,7 +67,7 @@ export function TabBar(props: TabBarProps) {
         <GiftIcon />
         <span>{t("nav.myList")}</span>
       </A>
-      <A href="/settings">
+      <A href="/settings" data-whats-new="settings-tab">
         <GearIcon />
         <span>{t("nav.settings")}</span>
       </A>

@@ -497,6 +497,15 @@ export const en = {
     join: (p: { group: string }) => `Join ${p.group}`,
     joining: "Joining…",
   },
+  whatsNew: {
+    title: "What's new",
+    allTitle: "Everything that's new",
+    intro: "Changed since you last opened the app:",
+    gotIt: "Got it",
+    close: "Close what's new",
+    showAll: "What's new",
+    newBadge: "New",
+  },
   account: {
     title: "Settings",
     children: "Children",
