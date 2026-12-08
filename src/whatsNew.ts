@@ -21,7 +21,8 @@ export const whatsNew: WhatsNewEntry[] = [
   {
     id: "suggestions",
     version: "next",
-    display: "card",
+    display: "tooltip",
+    target: "add-suggestion-button",
     title: { en: "Suggest items for others", nl: "Iets voorstellen voor anderen" },
     text: {
       en: "On someone else's list you can now suggest an item. They never see it; the others see it as suggested by someone else, and questions about it come to you.",

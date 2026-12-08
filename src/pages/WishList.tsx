@@ -1,20 +1,25 @@
-import { Icon } from "../components/Icon.tsx";
 import { useNavigate, useParams, useSearchParams } from "@solidjs/router";
 import { createMemo, createResource, For, Show } from "solid-js";
 import { Avatar } from "../components/Avatar.tsx";
 import { BulkActions } from "../components/BulkActions.tsx";
+import { Button, LinkButton } from "../components/Button.tsx";
 import { CleanupDialog } from "../components/CleanupDialog.tsx";
-import { ListMenu } from "../components/ListMenu.tsx";
-import { SecretSantaNudge } from "../components/secret-santa/SecretSantaNudge.tsx";
-import { SecretSantaRibbon } from "../components/secret-santa/SecretSantaRibbon.tsx";
-import { FollowList } from "../components/FollowList.tsx";
 import { CompactToggle } from "../components/CompactToggle.tsx";
+import { EmptyState } from "../components/EmptyState.tsx";
+import { FollowList } from "../components/FollowList.tsx";
+import { Icon } from "../components/Icon.tsx";
 import { ItemCard } from "../components/ItemCard.tsx";
 import { ItemQuestions } from "../components/ItemQuestions.tsx";
 import { ItemTable } from "../components/ItemTable.tsx";
-import { ListViewSwitch } from "../components/ListViewSwitch.tsx";
+import { ListMenu } from "../components/ListMenu.tsx";
 import { ListOrderSelect } from "../components/ListOrderSelect.tsx";
+import { ListViewSwitch } from "../components/ListViewSwitch.tsx";
 import { QuickAdd, QuickAddButton } from "../components/QuickAdd.tsx";
+import { SecretSantaNudge } from "../components/secret-santa/SecretSantaNudge.tsx";
+import { SecretSantaRibbon } from "../components/secret-santa/SecretSantaRibbon.tsx";
+import { announce, focusHeading, focusSoon, usePageTitle } from "../lib/a11y.ts";
+import { animateMoves } from "../lib/animateMoves.ts";
+import { cleanUpBoughtItems, getPendingCleanup } from "../lib/api/cleanup.ts";
 import {
   deleteItem,
   deleteItems,
@@ -26,15 +31,11 @@ import {
   type Item,
   type WantedLevel,
 } from "../lib/api/items.ts";
-import { cleanUpBoughtItems, getPendingCleanup } from "../lib/api/cleanup.ts";
-import { announce, focusHeading, focusSoon, usePageTitle } from "../lib/a11y.ts";
-import { animateMoves } from "../lib/animateMoves.ts";
 import { setProfileCardView } from "../lib/api/profiles.ts";
 import { NUDGE_EVERY_DAYS } from "../lib/api/secretSanta.ts";
-import { starterCategoryKeys, suggestCategories } from "../lib/categories.ts";
+import { createCachedResource } from "../lib/cache.ts";
 import { chooseCardView } from "../lib/cardView.ts";
-import { showDelivery } from "../lib/showDelivery.ts";
-import { chooseListView, listView, tableFits } from "../lib/listView.ts";
+import { starterCategoryKeys, suggestCategories } from "../lib/categories.ts";
 import { createActionRunner } from "../lib/createActionRunner.ts";
 import { createBulkSelect } from "../lib/createBulkSelect.ts";
 import { createFollow } from "../lib/createFollow.ts";
@@ -44,11 +45,8 @@ import { createQuestions } from "../lib/createQuestions.ts";
 import { createSecretSantaNudge } from "../lib/createSecretSantaNudge.ts";
 import { compareNames, formatList, t } from "../lib/i18n.ts";
 import type { GroupId, ItemId, ProfileId } from "../lib/ids.ts";
-import { addDays, today } from "../lib/occasions.ts";
-import { useMe } from "../lib/me.tsx";
 import { listMenuSections } from "../lib/listMenu.ts";
-import { isReady, loaded } from "../lib/resource.ts";
-import { createCachedResource } from "../lib/cache.ts";
+import { chooseListView, listView, tableFits } from "../lib/listView.ts";
 import {
   loadDrawnPeople,
   loadItems,
@@ -56,12 +54,14 @@ import {
   loadMySuggestions,
   loadProfileDetails,
 } from "../lib/loaders.ts";
-import { canEditItem } from "../lib/suggestions.ts";
+import { useMe } from "../lib/me.tsx";
+import { addDays, today } from "../lib/occasions.ts";
 import { useQuickAdd } from "../lib/quickAdd.ts";
+import { isReady, loaded } from "../lib/resource.ts";
+import { showDelivery } from "../lib/showDelivery.ts";
+import { canEditItem } from "../lib/suggestions.ts";
 import { nextWantedLevel } from "../lib/wantedLevel.ts";
 import u from "../utilities.module.css";
-import { Button, LinkButton } from "../components/Button.tsx";
-import { EmptyState } from "../components/EmptyState.tsx";
 import styles from "./WishList.module.css";
 
 /** How long you follow a list when no shared occasion is coming up. */
@@ -385,7 +385,12 @@ export default function WishList() {
   // Anyone who sees someone else's list can suggest something for it, anonymously.
   const suggestButton = () => (
     <div class={`${u.stack} ${u.smallGap} ${styles.suggest}`}>
-      <LinkButton href={`/lists/${params.profileId}/suggest`}>{t("suggestions.add")}</LinkButton>
+      <LinkButton
+        data-whats-new="add-suggestion-button"
+        href={`/lists/${params.profileId}/suggest`}
+      >
+        {t("suggestions.add")}
+      </LinkButton>
       <p class={`${u.muted} ${u.small}`}>
         {t("suggestions.hint", { name: profile()?.display_name ?? "" })}
       </p>
