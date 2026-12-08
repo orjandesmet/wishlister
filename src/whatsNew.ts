@@ -20,7 +20,7 @@ import type { WhatsNewEntry } from "./lib/whatsNew.ts";
 export const whatsNew: WhatsNewEntry[] = [
   {
     id: "suggestions",
-    version: "next",
+    version: "v1.2.0",
     display: "tooltip",
     target: "add-suggestion-button",
     title: { en: "Suggest items for others", nl: "Iets voorstellen voor anderen" },
@@ -31,7 +31,7 @@ export const whatsNew: WhatsNewEntry[] = [
   },
   {
     id: "whats-new",
-    version: "next",
+    version: "v1.2.0",
     title: { en: "What's new", nl: "Wat is er nieuw" },
     text: {
       en: "After an update, the app now shows what changed. You can read every change again in Settings.",
