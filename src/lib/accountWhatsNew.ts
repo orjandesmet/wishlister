@@ -24,8 +24,13 @@ export function createAccountWhatsNew(
   appVersion: string | undefined = import.meta.env.VITE_APP_VERSION || undefined,
 ) {
   const preview = readPreview(entries, appVersion);
+  // Dev and deploy previews have no release to save on the account, so what was closed
+  // is kept for this tab instead; otherwise every reload would show it again.
+  const remembersInTab = !preview && !isReleaseTag(appVersion);
   // Closed in this visit: hidden at once, before the account has saved anything.
-  const [closedNow, setClosedNow] = createSignal<ReadonlySet<string>>(new Set());
+  const [closedNow, setClosedNow] = createSignal<ReadonlySet<string>>(
+    new Set(remembersInTab ? readClosedInTab() : []),
+  );
   const meta = () => user()?.user_metadata ?? {};
   const isNewAccount = () => !meta().whats_new_seen && meta().whats_new_new_account === true;
 
@@ -57,11 +62,31 @@ export function createAccountWhatsNew(
 
   const close = (shown: readonly WhatsNewEntry[]) => {
     setClosedNow((prev) => new Set([...prev, ...shown.map((entry) => entry.id)]));
+    if (remembersInTab) saveClosedInTab([...closedNow()]);
     // Saved once everything is closed: a second tooltip may still wait for its page.
     if (!show()) saveSeen();
   };
 
   return { show, close };
+}
+
+const closedKey = "whatsNewClosed";
+
+function readClosedInTab(): string[] {
+  try {
+    const saved: unknown = JSON.parse(sessionStorage.getItem(closedKey) ?? "[]");
+    return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveClosedInTab(ids: string[]) {
+  try {
+    sessionStorage.setItem(closedKey, JSON.stringify(ids));
+  } catch {
+    // Storage blocked: it shows again after a reload, that's all.
+  }
 }
 
 function showKey(show: WhatsNewShow | undefined): string {
