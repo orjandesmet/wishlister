@@ -1,6 +1,6 @@
 import { createUniqueId, For, onMount, Show } from "solid-js";
 import { locale, t } from "../lib/i18n.ts";
-import type { WhatsNewEntry } from "../lib/whatsNew.ts";
+import { shownVersion, type WhatsNewEntry } from "../lib/whatsNew.ts";
 import u from "../utilities.module.css";
 import { Button } from "./Button.tsx";
 import styles from "./WhatsNewCard.module.css";
@@ -8,7 +8,7 @@ import styles from "./WhatsNewCard.module.css";
 export type WhatsNewCardProps = {
   /** Newest first. */
   entries: readonly WhatsNewEntry[];
-  /** The full list from Settings: another title, and each change's date. */
+  /** The full list from Settings: another title, and each change's version. */
   all?: boolean;
   /** Got it, Escape or the close button. */
   onClose: () => void;
@@ -20,8 +20,6 @@ export type WhatsNewCardProps = {
  */
 export function WhatsNewCard(props: WhatsNewCardProps) {
   const titleId = createUniqueId();
-  const date = (iso: string) =>
-    new Intl.DateTimeFormat(locale(), { dateStyle: "long" }).format(new Date(`${iso}T12:00:00`));
   // oxlint-disable-next-line no-unassigned-vars
   let dialog: HTMLDialogElement | undefined;
   onMount(() => dialog?.showModal());
@@ -59,10 +57,8 @@ export function WhatsNewCard(props: WhatsNewCardProps) {
             {(entry) => (
               <li class={styles.entry}>
                 <h3 class={styles.entryTitle}>{entry.title[locale()]}</h3>
-                <Show when={props.all}>
-                  <p class={`${u.muted} ${u.small}`}>
-                    {[entry.version, date(entry.date)].filter(Boolean).join(" · ")}
-                  </p>
+                <Show when={props.all && shownVersion(entry, import.meta.env.VITE_APP_VERSION)}>
+                  {(version) => <p class={`${u.muted} ${u.small}`}>{version()}</p>}
                 </Show>
                 <p>{entry.text[locale()]}</p>
               </li>

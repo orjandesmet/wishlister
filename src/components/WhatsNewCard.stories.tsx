@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { fn } from "storybook/test";
 import { whatsNew } from "../whatsNew.ts";
-import type { WhatsNewEntry } from "../lib/whatsNew.ts";
+import { sortEntries, type WhatsNewEntry } from "../lib/whatsNew.ts";
 import { WhatsNewCard } from "./WhatsNewCard.tsx";
 
 const suggestions: WhatsNewEntry = {
   id: "story-suggestions",
-  date: "2026-12-20",
+  version: "next",
   title: { en: "Suggest gifts", nl: "Stel cadeaus voor" },
   text: {
     en: "Add a suggestion to someone else's list. They never see it, but everyone else can buy it.",
@@ -29,7 +29,7 @@ export const AfterAnUpdate: Story = {};
 /** One bigger change. */
 export const OneChange: Story = { args: { entries: [suggestions] } };
 
-/** The What's new button in Settings: every change so far, with its version and date. Only the list scrolls. */
+/** The What's new button in Settings: every change so far, with its version. Only the list scrolls. */
 export const AllChanges: Story = {
-  args: { all: true, entries: whatsNew.toSorted((a, b) => b.date.localeCompare(a.date)) },
+  args: { all: true, entries: sortEntries(whatsNew, undefined) },
 };

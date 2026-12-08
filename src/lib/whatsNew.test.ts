@@ -1,53 +1,78 @@
 import { describe, expect, it } from "vite-plus/test";
 import { whatsNew } from "../whatsNew.ts";
 import {
+  BASELINE_VERSION,
   chooseShow,
-  markSeen,
+  entryVersion,
   MAX_TOOLTIPS,
-  seenIds,
-  SEEN_UP_TO,
+  NEXT,
+  shownVersion,
+  sortEntries,
   unseenEntries,
   type WhatsNewEntry,
 } from "./whatsNew.ts";
 
-const entry = (id: string, date: string, target?: string): WhatsNewEntry => ({
+const entry = (id: string, version: string, target?: string): WhatsNewEntry => ({
   id,
-  date,
+  version,
   title: { en: id, nl: id },
   text: { en: id, nl: id },
   target,
 });
 
-const old = entry("old", "2026-10-16");
-const big = entry("big", "2026-12-10");
-const small = entry("small", "2026-12-12", "settings-tab");
-const smaller = entry("smaller", "2026-12-14", "list-menu");
-const created = "2026-10-01T09:00:00Z";
+const old = entry("old", "v0.1.0");
+const baseline = entry("baseline", BASELINE_VERSION);
+const big = entry("big", "v1.2.0");
+const small = entry("small", "v1.3.0", "settings-tab");
+const upcoming = entry("upcoming", NEXT, "list-menu");
 
-describe("seenIds", () => {
-  it("reads a list of ids and ignores anything else", () => {
-    expect(seenIds(["a", 3, "b"])).toEqual(["a", "b"]);
-    expect(seenIds(undefined)).toEqual([]);
-    expect(seenIds("a")).toEqual([]);
+describe("entryVersion", () => {
+  it('counts "next" as the release being built', () => {
+    expect(entryVersion(upcoming, "v1.4.0")).toBe("v1.4.0");
+  });
+
+  it('keeps "next" on dev and deploy previews', () => {
+    expect(entryVersion(upcoming, "abc1234")).toBe(NEXT);
+    expect(entryVersion(upcoming, undefined)).toBe(NEXT);
+    expect(shownVersion(upcoming, "abc1234")).toBeUndefined();
+  });
+
+  it("leaves released entries alone", () => {
+    expect(entryVersion(big, "v1.4.0")).toBe("v1.2.0");
+  });
+});
+
+describe("sortEntries", () => {
+  it("puts the newest release first and upcoming entries before it", () => {
+    expect(sortEntries([old, big, upcoming, small], "abc1234")).toEqual([
+      upcoming,
+      small,
+      big,
+      old,
+    ]);
+  });
+
+  it("compares numbers, not text", () => {
+    const ten = entry("ten", "v0.10.0");
+    expect(sortEntries([entry("nine", "v0.9.0"), ten], undefined)[0]).toBe(ten);
   });
 });
 
 describe("unseenEntries", () => {
-  it("skips everything up to v1.1.2, even with nothing saved", () => {
-    expect(unseenEntries([old, big], [], created)).toEqual([big]);
-    expect(old.date <= SEEN_UP_TO).toBe(true);
+  it("counts an account with nothing saved as having seen v1.1.2", () => {
+    expect(unseenEntries([old, baseline, big], undefined, "v1.2.0")).toEqual([big]);
   });
 
-  it("skips what they've seen, newest first", () => {
-    expect(unseenEntries([big, small, smaller], ["small"], created)).toEqual([smaller, big]);
+  it("shows only releases after the last one seen, newest first", () => {
+    expect(unseenEntries([big, small, upcoming], "v1.2.0", "v1.4.0")).toEqual([upcoming, small]);
   });
 
-  it("shows a new account nothing from before or on the day it was made", () => {
-    expect(unseenEntries([big, small], [], "2026-12-12T08:00:00Z")).toEqual([]);
+  it("shows nothing once they've seen the release being run", () => {
+    expect(unseenEntries([big, small, upcoming], "v1.4.0", "v1.4.0")).toEqual([]);
   });
 
-  it("shows nothing without a creation date", () => {
-    expect(unseenEntries([big], [], undefined)).toEqual([]);
+  it("shows upcoming entries on a deploy preview", () => {
+    expect(unseenEntries([small, upcoming], "v1.3.0", "abc1234")).toEqual([upcoming]);
   });
 });
 
@@ -57,7 +82,7 @@ describe("chooseShow", () => {
   });
 
   it("points out a few small changes one by one, oldest first", () => {
-    expect(chooseShow([smaller, small])).toEqual({ kind: "tooltip", entry: small });
+    expect(chooseShow([upcoming, small])).toEqual({ kind: "tooltip", entry: small });
   });
 
   it("uses the card when one change is big", () => {
@@ -65,24 +90,16 @@ describe("chooseShow", () => {
   });
 
   it("uses the card when they skipped updates and many small changes piled up", () => {
-    const many = Array.from({ length: MAX_TOOLTIPS + 1 }, (_, i) =>
-      entry(`s${i}`, "2026-12-20", "x"),
-    );
+    const many = Array.from({ length: MAX_TOOLTIPS + 1 }, (_, i) => entry(`s${i}`, NEXT, "x"));
     expect(chooseShow(many)?.kind).toBe("card");
   });
 });
 
-describe("markSeen", () => {
-  it("adds the shown ids once", () => {
-    expect(markSeen(["a"], [big, entry("a", "2026-12-20")])).toEqual(["a", "big"]);
-  });
-});
-
 describe("the whatsNew file", () => {
-  it("has unique ids and real dates", () => {
+  it('has unique ids and a release tag or "next" as version', () => {
     const ids = whatsNew.map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const e of whatsNew) expect(e.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    for (const e of whatsNew) expect(e.version).toMatch(/^(next|v\d+\.\d+\.\d+)$/);
   });
 
   it("has text in every language", () => {

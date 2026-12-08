@@ -1,4 +1,5 @@
 import type { Locale } from "../i18n/locale.ts";
+import { compareReleases, isReleaseTag } from "./appVersion.ts";
 
 /**
  * "What's new" after an update (#194). The entries themselves are hand-written in
@@ -9,13 +10,14 @@ import type { Locale } from "../i18n/locale.ts";
 /** Text in every language the app speaks. */
 export type Localized = Record<Locale, string>;
 
+/** What a new entry says until its release is tagged; a workflow then fills in the tag. */
+export const NEXT = "next";
+
 export type WhatsNewEntry = {
-  /** Never changes once released: accounts remember which ids they've seen. */
+  /** Never changes: stories, tests and `?whatsNew=<id>` find it by this. */
   id: string;
-  /** When it was written (YYYY-MM-DD). Accounts made after that day never see it. */
-  date: string;
-  /** The release it shipped in, when known. Only shown in the full list. */
-  version?: string;
+  /** The release it ships in (v1.2.0), or "next" while that release has no tag yet. */
+  version: string;
   title: Localized;
   text: Localized;
   /**
@@ -25,16 +27,13 @@ export type WhatsNewEntry = {
   target?: string;
 };
 
-/**
- * The day v1.1.2 was released, the last version before this feature. Everyone counts as
- * having seen the entries up to then: those are the earlier releases, for the full list.
- */
-export const SEEN_UP_TO = "2026-11-25";
-
 /** How the unseen entries are shown: one card listing them all, or tooltips one by one. */
 export type WhatsNewShow =
   | { kind: "card"; entries: WhatsNewEntry[] }
   | { kind: "tooltip"; entry: WhatsNewEntry };
+
+/** The last version before this feature: what accounts with nothing saved count as having seen. */
+export const BASELINE_VERSION = "v1.1.2";
 
 /**
  * More unseen small changes than this means they skipped a few updates: then the
@@ -42,30 +41,47 @@ export type WhatsNewShow =
  */
 export const MAX_TOOLTIPS = 2;
 
-/** The ids an account has seen, from its user metadata. Anything unexpected counts as none. */
-export function seenIds(saved: unknown): string[] {
-  return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === "string") : [];
+/**
+ * The release an entry belongs to in this build. A "next" entry in a build of a release
+ * tag shipped in exactly that release; anywhere else (dev, a deploy preview) it's still
+ * upcoming, and stays "next".
+ */
+export function entryVersion(entry: WhatsNewEntry, appVersion: string | undefined): string {
+  if (entry.version === NEXT && isReleaseTag(appVersion)) return appVersion;
+  return entry.version;
+}
+
+/** Newest first; "next" is newer than any release. */
+function compareVersions(a: string, b: string): number {
+  if (a === b) return 0;
+  if (a === NEXT) return 1;
+  if (b === NEXT) return -1;
+  return compareReleases(a, b);
+}
+
+/** Every entry, newest release first, keeping the file's order within a release. */
+export function sortEntries(
+  entries: readonly WhatsNewEntry[],
+  appVersion: string | undefined,
+): WhatsNewEntry[] {
+  return entries.toSorted((a, b) =>
+    compareVersions(entryVersion(b, appVersion), entryVersion(a, appVersion)),
+  );
 }
 
 /**
- * The entries this account hasn't seen, newest first.
- *
- * - Only entries written after the day the account was made: a new account sees nothing,
- *   everything is new to them anyway. Without a creation date, nothing shows.
- * - Everyone counts as having seen v1.1.2 (entries dated up to SEEN_UP_TO), so an account
- *   with nothing saved yet sees only what came after.
+ * The entries from releases after `lastSeen`, newest first. Nothing saved counts as
+ * BASELINE_VERSION, so after this ships existing accounts see only what came after it.
  */
 export function unseenEntries(
   entries: readonly WhatsNewEntry[],
-  seen: readonly string[],
-  accountCreatedAt: string | undefined,
+  lastSeen: unknown,
+  appVersion: string | undefined,
 ): WhatsNewEntry[] {
-  if (!accountCreatedAt) return [];
-  const createdDay = accountCreatedAt.slice(0, 10);
-  const seenSet = new Set(seen);
-  return entries
-    .filter((entry) => entry.date > SEEN_UP_TO && entry.date > createdDay && !seenSet.has(entry.id))
-    .toSorted((a, b) => b.date.localeCompare(a.date));
+  const seen = typeof lastSeen === "string" && isReleaseTag(lastSeen) ? lastSeen : BASELINE_VERSION;
+  return sortEntries(entries, appVersion).filter(
+    (entry) => compareVersions(entryVersion(entry, appVersion), seen) > 0,
+  );
 }
 
 /**
@@ -81,7 +97,8 @@ export function chooseShow(unseen: readonly WhatsNewEntry[]): WhatsNewShow | und
   return { kind: "card", entries: [...unseen] };
 }
 
-/** The ids to save after these entries were shown: the old ones plus these, without repeats. */
-export function markSeen(seen: readonly string[], shown: readonly WhatsNewEntry[]): string[] {
-  return [...new Set([...seen, ...shown.map((entry) => entry.id)])];
+/** The version to show beside an entry in the full list; nothing while it's still upcoming. */
+export function shownVersion(entry: WhatsNewEntry, appVersion: string | undefined) {
+  const version = entryVersion(entry, appVersion);
+  return version === NEXT ? undefined : version;
 }
