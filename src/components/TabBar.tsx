@@ -1,10 +1,10 @@
-import { Icon } from "./Icon.tsx";
-import { ThemedMark } from "./ThemedMark.tsx";
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
 import { t } from "../lib/i18n.ts";
 import type { ProfileId } from "../lib/ids.ts";
+import { Icon } from "./Icon.tsx";
 import styles from "./TabBar.module.css";
+import { ThemedMark } from "./ThemedMark.tsx";
 
 export type TabBarProps = {
   myProfileId: ProfileId;

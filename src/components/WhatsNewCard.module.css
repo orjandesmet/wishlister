@@ -1,0 +1,124 @@
+.dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+}
+
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+/* Title and Got it stay in view; only the changes scroll when they don't fit. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: calc(100dvh - 34px);
+  padding: 16px;
+}
+
+.body p {
+  margin: 0;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.close {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px -10px 0 0;
+  font-size: 1.4rem;
+}
+
+.entries {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.group {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.version {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent-soft);
+}
+
+.entryTitle {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.ok {
+  align-self: flex-end;
+  min-width: 96px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] {
+    transition:
+      opacity 160ms ease,
+      transform 220ms var(--ease-pop);
+  }
+
+  @starting-style {
+    .dialog[open] {
+      opacity: 0;
+      transform: translateY(8px) scale(0.97);
+    }
+  }
+
+  .sparkle {
+    display: inline-block;
+    animation: twinkle 1.2s ease 2;
+  }
+
+  @keyframes twinkle {
+    50% {
+      transform: scale(1.25) rotate(12deg);
+    }
+  }
+}

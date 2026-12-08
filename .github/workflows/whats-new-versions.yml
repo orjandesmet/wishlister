@@ -1,0 +1,47 @@
+name: What's new versions
+
+# New "What's new" entries (src/whatsNew.ts) say version: "next", because their
+# release tag doesn't exist yet when they're written. When a release tag is pushed,
+# this fills in that tag for every "next" entry on main, so the next release doesn't
+# claim them too. The tag's own build already counts "next" as the tag, so the
+# release shows the right entries even before this commit lands.
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: whats-new-versions
+  cancel-in-progress: false
+
+permissions:
+  # Commits the filled-in versions to main.
+  contents: write
+
+jobs:
+  stamp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          # History, to check the tag is on main.
+          fetch-depth: 0
+      - name: Fill in the release for "next" entries
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Only when main has this release in it: a patch tag on a side branch leaves main alone.
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" HEAD; then
+            echo "::notice::$TAG is not on main; nothing to fill in."
+            exit 0
+          fi
+          sed -i -E "s/^(    version: )\"next\",$/\1\"$TAG\",/" src/whatsNew.ts
+          if git diff --quiet; then
+            echo "::notice::No \"next\" entries in src/whatsNew.ts."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "What's new: entries from $TAG"
+          git push origin HEAD:main

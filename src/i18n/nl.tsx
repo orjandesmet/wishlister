@@ -488,6 +488,16 @@ export const nl: Dictionary = {
     join: (p) => `Bij ${p.group} komen`,
     joining: "Bezig…",
   },
+  whatsNew: {
+    title: "Wat is er nieuw",
+    allTitle: "Wijzigingen",
+    intro: "Veranderd sinds je de app laatst opende:",
+    gotIt: "Begrepen",
+    close: "Sluit wat er nieuw is",
+    showAll: "Wijzigingen",
+    upcoming: "In de volgende versie",
+    newBadge: "Nieuw",
+  },
   account: {
     title: "Instellingen",
     children: "Kinderen",

@@ -10,11 +10,16 @@ import {
 } from "solid-js";
 import { TabBar } from "./components/TabBar.tsx";
 import { InstallBanner } from "./components/InstallBanner.tsx";
+import { WhatsNewCard } from "./components/WhatsNewCard.tsx";
+import { WhatsNewTooltip } from "./components/WhatsNewTooltip.tsx";
 import { ThemeDecorations } from "./components/ThemeDecorations.tsx";
-import { focusHeading } from "./lib/a11y.ts";
+import { announce, focusHeading } from "./lib/a11y.ts";
+import { createAccountWhatsNew, watchTarget } from "./lib/accountWhatsNew.ts";
+import type { WhatsNewTooltipEntry } from "./lib/whatsNew.ts";
+import { whatsNew } from "./whatsNew.ts";
 import { AuthProvider, useAuth } from "./lib/auth.tsx";
 import { syncLocaleWithAccount } from "./lib/accountLocale.ts";
-import { t } from "./lib/i18n.ts";
+import { locale, t } from "./lib/i18n.ts";
 import { dismiss, install, installOffer } from "./lib/install.ts";
 import { MeProvider, useMe } from "./lib/me.tsx";
 import { prefetchOnIntent, warmUp } from "./lib/prefetch.ts";
@@ -51,6 +56,46 @@ function Prefetch() {
   return null;
 }
 
+const tooltipAnchor = "--whats-new";
+
+/** A small change's tooltip, once the element it points at is on screen. */
+function TooltipOnTarget(props: { entry: WhatsNewTooltipEntry; onDismiss: () => void }) {
+  const target = watchTarget(props.entry.target, tooltipAnchor);
+  return (
+    <Show when={target()}>
+      {(el) => {
+        const rect = el().getBoundingClientRect();
+        announce(`${t("whatsNew.newBadge")}: ${props.entry.title[locale()]}`);
+        return (
+          <WhatsNewTooltip
+            entry={props.entry}
+            anchor={tooltipAnchor}
+            placement={rect.top > innerHeight / 2 ? "above" : "below"}
+            onDismiss={props.onDismiss}
+          />
+        );
+      }}
+    </Show>
+  );
+}
+
+/** What changed since they last opened the app: a card, or a tooltip on the new thing (#194). */
+function WhatsNewOnUpdate() {
+  const { session } = useAuth();
+  const { show, close } = createAccountWhatsNew(() => session()?.user, whatsNew);
+  return (
+    <Show when={show()} keyed>
+      {(s) =>
+        s.kind === "card" ? (
+          <WhatsNewCard entries={s.entries} onClose={() => close(s.entries)} />
+        ) : (
+          <TooltipOnTarget entry={s.entry} onDismiss={() => close([s.entry])} />
+        )
+      }
+    </Show>
+  );
+}
+
 /** Layout route for signed-in pages: guards them and adds the bottom navigation. */
 const SignedIn: ParentComponent = (props) => {
   const { session, loading } = useAuth();
@@ -76,6 +121,7 @@ const SignedIn: ParentComponent = (props) => {
           <main class="page">{props.children}</main>
           <Tabs />
           <Prefetch />
+          <WhatsNewOnUpdate />
         </MeProvider>
       </Show>
     </Show>

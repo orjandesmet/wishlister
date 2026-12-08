@@ -1,0 +1,85 @@
+.tooltip {
+  --tip-width: min(300px, calc(100vw - 32px));
+  width: var(--tip-width);
+  /* Without anchor positioning: just above the tab bar, centred. */
+  inset: auto 0 calc(96px + env(safe-area-inset-bottom)) 0;
+  margin: 0 auto;
+  padding: 14px 16px;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+}
+
+.tooltip:popover-open {
+  display: flex;
+}
+
+.tooltip p {
+  margin: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+
+.ok {
+  align-self: flex-end;
+}
+
+/*
+ * Beside the new element, centred on it but never past the 16px page gutter.
+ * One fixed rule per placement rather than position-try fallbacks: Safari picks
+ * a fallback a frame late, so the popover jumps (see the list switcher).
+ */
+@supports (top: anchor(bottom)) {
+  .tooltip {
+    position-anchor: var(--tip-anchor);
+    inset: auto;
+    left: clamp(
+      16px,
+      calc(anchor(center) - var(--tip-width) / 2),
+      calc(100% - 16px - var(--tip-width))
+    );
+    margin: 0;
+  }
+
+  .above {
+    bottom: anchor(top);
+    margin-bottom: 10px;
+  }
+
+  .below {
+    top: anchor(bottom);
+    margin-top: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tooltip:popover-open {
+    transition:
+      opacity 160ms ease,
+      transform 220ms var(--ease-pop);
+  }
+
+  @starting-style {
+    .tooltip:popover-open {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+}

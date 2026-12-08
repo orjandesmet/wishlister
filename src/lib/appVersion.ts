@@ -14,16 +14,26 @@ function versionParts(tag: string): number[] {
   return match ? match.slice(1, 4).map(Number) : [];
 }
 
+/** True for a release tag like v1.2.0, false for a commit hash. */
+export function isReleaseTag(version: string | undefined): version is string {
+  return version !== undefined && RELEASE_TAG.test(version);
+}
+
+/** Sorts release tags: negative when `a` is older than `b`, 0 when the numbers are equal. */
+export function compareReleases(a: string, b: string): number {
+  const [pa, pb] = [versionParts(a), versionParts(b)];
+  for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i];
+  return 0;
+}
+
 /** The highest release tag in the list, or undefined when none is a release tag. */
 export function latestReleaseTag(tags: string[]): string | undefined {
-  return tags
-    .filter((tag) => RELEASE_TAG.test(tag))
-    .sort((a, b) => {
-      const [pa, pb] = [versionParts(a), versionParts(b)];
-      for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pb[i] - pa[i];
+  return (
+    tags
+      .filter((tag) => RELEASE_TAG.test(tag))
       // Same numbers: the one without a pre-release suffix wins.
-      return a.length - b.length;
-    })[0];
+      .sort((a, b) => compareReleases(b, a) || a.length - b.length)[0]
+  );
 }
 
 /**

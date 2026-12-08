@@ -68,6 +68,8 @@ export default async (request: Request) => {
       group_name: groupName,
       invited_by: inviter?.display_name ?? (locale === "nl" ? "Iemand" : "Someone"),
       locale,
+      // A new account sees no "What's new" for what came before it (#194).
+      whats_new_new_account: true,
     },
     redirectTo: new URL(request.url).origin,
   });
