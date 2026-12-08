@@ -26,8 +26,7 @@ export const whatsNew: WhatsNewEntry[] = [
       en: "After an update, the app now shows what changed. You can read every change again in Settings.",
       nl: "Na een update toont de app nu wat er veranderd is. Je kunt alle veranderingen teruglezen bij Instellingen.",
     },
-    display: "tooltip",
-    target: "settings-tab",
+    display: "list",
   },
   // Earlier releases, from their release notes. Everyone counts as having seen up to
   // v1.1.2, so these only show in the full list.
