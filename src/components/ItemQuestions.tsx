@@ -20,6 +20,11 @@ export type ItemQuestionsProps = {
   canAsk: boolean;
   /** Your own list, or a child's list you manage: answer and change answers. */
   canAnswer: boolean;
+  /**
+   * A suggestion (#191): its suggester answers, and answers show as from "the
+   * suggester" instead of a name.
+   */
+  suggestion?: boolean;
   /** Bought already, so nobody can ask anything new. Says so to the others. */
   bought: boolean;
   /** Opens the dialog, as when following the link in an email. */
@@ -39,6 +44,7 @@ export type ItemQuestionsProps = {
 function QuestionEntry(props: {
   question: Question;
   canAnswer: boolean;
+  suggestion?: boolean;
   busy: boolean;
   onAnswer: (answer: string) => Promise<boolean>;
 }) {
@@ -113,9 +119,11 @@ function QuestionEntry(props: {
           {(answer) => (
             <div class={styles.answer}>
               <p class={styles.answerBy}>
-                {props.question.answerer_name
-                  ? t("questions.answerFrom", { name: props.question.answerer_name })
-                  : t("questions.answerLabel")}
+                {props.suggestion
+                  ? t("questions.answerFromSuggester")
+                  : props.question.answerer_name
+                    ? t("questions.answerFrom", { name: props.question.answerer_name })
+                    : t("questions.answerLabel")}
               </p>
               <p class={styles.answerText}>{answer()}</p>
               <Show when={props.canAnswer}>
@@ -233,7 +241,11 @@ export function ItemQuestions(props: ItemQuestionsProps) {
             </Button>
           </div>
           <p class={`${u.muted} ${u.small}`}>
-            {props.canAnswer ? t("questions.anonymousOwner") : t("questions.anonymous")}
+            {props.canAnswer
+              ? props.suggestion
+                ? t("questions.anonymousSuggester")
+                : t("questions.anonymousOwner")
+              : t("questions.anonymous")}
           </p>
           <Show
             when={count() > 0}
@@ -249,6 +261,7 @@ export function ItemQuestions(props: ItemQuestionsProps) {
                   <QuestionEntry
                     question={question}
                     canAnswer={props.canAnswer}
+                    suggestion={props.suggestion}
                     busy={props.busy}
                     onAnswer={(answer) => props.onAnswer(question.id, answer)}
                   />
@@ -271,7 +284,7 @@ export function ItemQuestions(props: ItemQuestionsProps) {
                 onInput={(event) => setDraft(event.currentTarget.value)}
               />
               <p id={askHint} class={`${u.muted} ${u.small}`}>
-                {t("questions.askHint")}
+                {props.suggestion ? t("questions.askHintSuggestion") : t("questions.askHint")}
               </p>
               <div>
                 <Button type="submit" disabled={props.busy}>

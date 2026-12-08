@@ -49,11 +49,18 @@ import { useMe } from "../lib/me.tsx";
 import { listMenuSections } from "../lib/listMenu.ts";
 import { isReady, loaded } from "../lib/resource.ts";
 import { createCachedResource } from "../lib/cache.ts";
-import { loadDrawnPeople, loadItems, loadMyGroups, loadProfileDetails } from "../lib/loaders.ts";
+import {
+  loadDrawnPeople,
+  loadItems,
+  loadMyGroups,
+  loadMySuggestions,
+  loadProfileDetails,
+} from "../lib/loaders.ts";
+import { canEditItem } from "../lib/suggestions.ts";
 import { useQuickAdd } from "../lib/quickAdd.ts";
 import { nextWantedLevel } from "../lib/wantedLevel.ts";
 import u from "../utilities.module.css";
-import { Button } from "../components/Button.tsx";
+import { Button, LinkButton } from "../components/Button.tsx";
 import { EmptyState } from "../components/EmptyState.tsx";
 import styles from "./WishList.module.css";
 
@@ -128,6 +135,14 @@ export default function WishList() {
   // Only loaded once we know it isn't your own list.
   const otherList = () => (profile() && !isOwnList() ? params.profileId : undefined);
   const follow = createFollow(() => params.profileId, otherList, runner);
+  // Suggestions (#191): items others add to this list, never shown to its owner. Which ones
+  // you made yourself, so you can edit them; nobody else learns who made one.
+  const [mySuggestionIds] = createCachedResource(otherList, loadMySuggestions);
+  const mySuggestions = createMemo(() => new Set<ItemId>(loaded(mySuggestionIds) ?? []));
+  const editable = (item: Item) =>
+    canEditItem(item, { canEdit: canEdit(), isOwnList: isOwnList(), mine: mySuggestions() });
+  // Questions about a suggestion go to the one who suggested it.
+  const answers = (item: Item) => (item.suggested ? mySuggestions().has(item.id) : canEdit());
   // Reading a failed resource throws, so the helpers see "no items" and the page shows its error.
   const loadedItems = () => loaded(items);
   const purchases = createPurchases(
@@ -182,7 +197,8 @@ export default function WishList() {
   const groupName = (id: GroupId) =>
     profile()?.groups.find((g) => g.id === id)?.name ?? t("wishlist.aGroup");
 
-  const select = createBulkSelect(loadedItems);
+  // Suggestions on a child's list aren't picked along: they always show in all groups.
+  const select = createBulkSelect(() => loadedItems()?.filter((item) => !item.suggested));
   // The Select button and the cards' buttons swap with checkboxes, so focus goes to the first
   // checkbox, and back to Select when done.
   // oxlint-disable-next-line no-unassigned-vars
@@ -293,11 +309,12 @@ export default function WishList() {
       questions={questions.of(item.id)}
       // Not once it's bought. Nobody buys a "please don't buy" entry, so it stays open.
       canAsk={
-        !canEdit() &&
+        !answers(item) &&
         !item.removed_at &&
         (item.not_wanted || purchases.purchase(item) === "available")
       }
-      canAnswer={canEdit()}
+      canAnswer={answers(item)}
+      suggestion={item.suggested}
       bought={purchases.purchase(item) === "mine" || purchases.purchase(item) === "someone"}
       open={search.questions === item.id}
       onClose={() => closeQuestions(item)}
@@ -314,6 +331,7 @@ export default function WishList() {
     <ItemTable
       items={rows}
       canEdit={canEdit()}
+      canEditItem={editable}
       sort={listSections.tableSort()}
       onSort={listSections.sortTable}
       showBought={purchases.showBought()}
@@ -345,7 +363,7 @@ export default function WishList() {
       item={item}
       compact={compact()}
       purchase={purchases.purchase(item)}
-      canEdit={canEdit()}
+      canEdit={editable(item)}
       groupNames={item.item_groups.map((g) => groupName(g.group_id))}
       boughtFor={purchases.purchaseOf().get(item.id)?.occasion?.name}
       onBuy={() => purchases.onBuy(item)}
@@ -357,11 +375,21 @@ export default function WishList() {
       onDelivered={showDelivery() ? (on) => void purchases.onDelivered(item, on) : undefined}
       onRemove={() => onDelete(item)}
       onChangeWant={() => onChangeWant(item)}
-      selecting={select.selecting()}
+      selecting={select.selecting() && !item.suggested}
       selected={select.selected().has(item.id)}
       onToggleSelect={() => select.toggle(item.id)}
       questions={itemQuestions(item)}
     />
+  );
+
+  // Anyone who sees someone else's list can suggest something for it, anonymously.
+  const suggestButton = () => (
+    <div class={`${u.stack} ${u.smallGap} ${styles.suggest}`}>
+      <LinkButton href={`/lists/${params.profileId}/suggest`}>{t("suggestions.add")}</LinkButton>
+      <p class={`${u.muted} ${u.small}`}>
+        {t("suggestions.hint", { name: profile()?.display_name ?? "" })}
+      </p>
+    </div>
   );
 
   return (
@@ -443,6 +471,7 @@ export default function WishList() {
         <Show when={items()?.length === 0 && quickAdd().state().pending.length === 0}>
           <EmptyState>
             <p class={u.muted}>{canEdit() ? t("wishlist.emptyOwn") : t("wishlist.empty")}</p>
+            <Show when={!canEdit()}>{suggestButton()}</Show>
             <Show when={canEdit() && !select.selecting()}>
               <div class={styles.emptyQuickAdd}>
                 <QuickAddButton inline />
@@ -550,6 +579,10 @@ export default function WishList() {
             onDelete={onBulkDelete}
             onDone={stopSelecting}
           />
+        </Show>
+        {/* Not on an empty list: its empty state has the button. A child's parents get it too. */}
+        <Show when={!isOwnList() && !select.selecting() && (items()?.length ?? 0) > 0}>
+          {suggestButton()}
         </Show>
         <Show when={canEdit() && !select.selecting()}>
           <QuickAdd

@@ -47,6 +47,7 @@ const meta = {
       image_url: null,
       item_pictures: [],
       removed_at: null,
+      suggested: false,
     },
     purchase: "available",
     canEdit: false,
@@ -66,6 +67,19 @@ type Story = StoryObj<typeof meta>;
 
 /** Someone else's list, nobody bought it yet. */
 export const Available: Story = {};
+
+/** Suggested by someone else (#191). Its owner never sees it; nobody learns who suggested it. */
+export const Suggested: Story = { args: { item: { ...meta.args.item, suggested: true } } };
+
+/** A suggestion you made yourself: Edit and Remove, but no hearts to change. */
+export const YourSuggestion: Story = {
+  args: { item: { ...meta.args.item, suggested: true }, canEdit: true },
+};
+
+/** Someone bought a suggestion: the suggester sees that, not who. */
+export const SuggestionBought: Story = {
+  args: { item: { ...meta.args.item, suggested: true }, canEdit: true, purchase: "someone" },
+};
 
 /**
  * Tap "I bought this" to see the 💸 fly (only from €50, never with reduced motion),

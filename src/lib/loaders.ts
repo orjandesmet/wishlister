@@ -1,5 +1,5 @@
 import { getMyGroups, getGroup, type Group } from "./api/groups.ts";
-import { getItems } from "./api/items.ts";
+import { getItems, getMySuggestions } from "./api/items.ts";
 import { getFollowUntil } from "./api/follows.ts";
 import { getOccasions, getUpcomingOccasions } from "./api/occasions.ts";
 import { getProfileDetails } from "./api/profiles.ts";
@@ -26,6 +26,10 @@ export const loadProfileDetails = cached("profile", (profileId: ProfileId) =>
   getProfileDetails(profileId),
 );
 export const loadItems = cached("items", (profileId: ProfileId) => getItems(profileId));
+/** The suggestions on someone else's list that you made. Without them you only can't edit them. */
+export const loadMySuggestions = cached("mySuggestions", (profileId: ProfileId) =>
+  getMySuggestions(profileId).catch(() => []),
+);
 /** By the list's item ids, in the order the list has them. */
 export const loadPurchases = cached("purchases", getPurchases);
 /** Questions on a list's items, by the list's item ids. */

@@ -25,6 +25,8 @@ import { splitLink } from "../lib/links.ts";
 import { splitNotWanted } from "../lib/notWanted.ts";
 import { fillFromPage, lookupUrl } from "../lib/pageFill.ts";
 import { isReady } from "../lib/resource.ts";
+import { useMe } from "../lib/me.tsx";
+import { suggestionInput } from "../lib/suggestions.ts";
 import { Select } from "../components/Select.tsx";
 import u from "../utilities.module.css";
 import { Button } from "../components/Button.tsx";
@@ -42,15 +44,23 @@ import {
   type PictureRow,
 } from "../lib/itemPictures.ts";
 
-/** Add an item (/lists/:profileId/items/new) or edit one (/items/:itemId/edit). */
+/**
+ * Add an item (/lists/:profileId/items/new), suggest one for someone else's list
+ * (/lists/:profileId/suggest), or edit either (/items/:itemId/edit).
+ */
 export default function ItemForm() {
   const params = useParams<{ profileId?: ProfileId; itemId?: ItemId }>();
   const navigate = useNavigate();
   const location = useLocation<ItemDraft>();
+  const me = useMe();
 
   const [item] = createResource(() => params.itemId, getItem);
   const profileId = () => params.profileId ?? item()?.profile_id;
   const [profile] = createResource(profileId, getProfileDetails);
+  // A suggestion (#191): anonymous, never seen by the list's owner, always in all groups,
+  // and how much it's wanted is the owner's to say, so the form leaves those out.
+  const suggesting = () =>
+    params.itemId ? (item()?.suggested ?? false) : location.pathname.endsWith("/suggest");
   const [categories] = createResource(getCategories);
 
   const [name, setName] = createSignal("");
@@ -245,7 +255,7 @@ export default function ItemForm() {
       return;
     }
     setBusy(true);
-    const input = {
+    const typed = {
       name: name(),
       url: url(),
       category: category(),
@@ -258,10 +268,14 @@ export default function ItemForm() {
       // The picture belongs to the link: no link, no picture.
       imageUrl: url().trim() ? imageUrl() : null,
     };
+    const input = suggesting() ? suggestionInput(typed) : typed;
     const ownPictures = pictures();
     try {
       // Uploaded first: if that fails, nothing is saved and trying again is safe.
-      const ready = await uploadPictures(profileId()!, ownPictures, (number, of) => {
+      // Only a list's editors may upload into its folder, so a suggestion's pictures go
+      // into your own.
+      const folder = suggesting() ? me().profile.id : profileId()!;
+      const ready = await uploadPictures(folder, ownPictures, (number, of) => {
         setUploading({ number, of });
         announce(t("pictures.uploading", { number, of }));
       }).catch((e: Error) => {
@@ -270,7 +284,7 @@ export default function ItemForm() {
       setUploading(undefined);
       let itemId = params.itemId ?? createdId;
       if (itemId) await updateItem(itemId, input);
-      else itemId = createdId = await addItem(profileId()!, input);
+      else itemId = createdId = await addItem(profileId()!, input, suggesting());
       await savePictures(itemId, savedRows, ownPictures, ready);
       if (another) {
         // Starts the next item; the category, groups and currency tend to stay the same.
@@ -301,11 +315,22 @@ export default function ItemForm() {
     }
   }
 
-  usePageTitle(() => (params.itemId ? t("itemForm.editTitle") : t("itemForm.addTitle")));
+  const title = () =>
+    suggesting()
+      ? params.itemId
+        ? t("suggestions.editTitle")
+        : t("suggestions.addTitle", { name: profile()?.display_name ?? "" })
+      : params.itemId
+        ? t("itemForm.editTitle")
+        : t("itemForm.addTitle");
+  usePageTitle(title);
 
   return (
     <>
-      <h1>{params.itemId ? t("itemForm.editTitle") : t("itemForm.addTitle")}</h1>
+      <h1>{title()}</h1>
+      <Show when={suggesting()}>
+        <p class={u.muted}>{t("suggestions.formHint", { name: profile()?.display_name ?? "" })}</p>
+      </Show>
       <Show when={item.error}>
         <p class={u.error} role="alert">
           {t("itemForm.loadFailed", { message: item.error.message })}
@@ -331,36 +356,38 @@ export default function ItemForm() {
             />
           </label>
           {/* One choice: how much you want it, or that you don't want it at all. */}
-          <fieldset>
-            <legend>{t("itemForm.wantedLevel")}</legend>
-            <For each={[1, 2, 3] as WantedLevel[]}>
-              {(level) => (
-                <Check>
-                  <input
-                    type="radio"
-                    name="wantedLevel"
-                    checked={!notWanted() && wantedLevel() === level}
-                    onChange={() => {
-                      setNotWanted(false);
-                      setWantedLevel(level);
-                    }}
-                  />
-                  <span>
-                    <WantedLevelText level={level} />
-                  </span>
-                </Check>
-              )}
-            </For>
-            <Check>
-              <input
-                type="radio"
-                name="wantedLevel"
-                checked={notWanted()}
-                onChange={() => setNotWanted(true)}
-              />
-              <span class={styles.notWantedOption}>{t("itemForm.notWanted")}</span>
-            </Check>
-          </fieldset>
+          <Show when={!suggesting()}>
+            <fieldset>
+              <legend>{t("itemForm.wantedLevel")}</legend>
+              <For each={[1, 2, 3] as WantedLevel[]}>
+                {(level) => (
+                  <Check>
+                    <input
+                      type="radio"
+                      name="wantedLevel"
+                      checked={!notWanted() && wantedLevel() === level}
+                      onChange={() => {
+                        setNotWanted(false);
+                        setWantedLevel(level);
+                      }}
+                    />
+                    <span>
+                      <WantedLevelText level={level} />
+                    </span>
+                  </Check>
+                )}
+              </For>
+              <Check>
+                <input
+                  type="radio"
+                  name="wantedLevel"
+                  checked={notWanted()}
+                  onChange={() => setNotWanted(true)}
+                />
+                <span class={styles.notWantedOption}>{t("itemForm.notWanted")}</span>
+              </Check>
+            </fieldset>
+          </Show>
           <label>
             {t("itemForm.link")}
             <input
@@ -455,59 +482,61 @@ export default function ItemForm() {
             onAddLink={addPictureLink}
             onRemove={removeOwnPicture}
           />
-          <fieldset>
-            <legend>{t("itemForm.visibility")}</legend>
-            <Check>
-              <input
-                type="radio"
-                name="visibility"
-                checked={visibility() === "all"}
-                onChange={() => setVisibility("all")}
-              />
-              {t("itemForm.allGroups")}
-            </Check>
-            <Check>
-              <input
-                type="radio"
-                name="visibility"
-                checked={visibility() === "some"}
-                onChange={() => setVisibility("some")}
-              />
-              {t("itemForm.selectedGroups")}
-            </Check>
-            <Show when={visibility() === "some"}>
-              <div class={u.indent}>
-                <For
-                  each={profile()?.groups}
-                  fallback={
-                    <p class={`${u.muted} ${u.small}`}>
-                      {isReady(profile) ? t("itemForm.noGroups") : t("common.loading")}
-                    </p>
-                  }
-                >
-                  {(group) => (
-                    <Check>
-                      <input
-                        type="checkbox"
-                        checked={groupIds().includes(group.id)}
-                        onChange={(e) => toggleGroup(group.id, e.currentTarget.checked)}
-                      />
-                      {group.name}
-                    </Check>
-                  )}
-                </For>
-              </div>
-            </Show>
-            <Check>
-              <input
-                type="radio"
-                name="visibility"
-                checked={visibility() === "none"}
-                onChange={() => setVisibility("none")}
-              />
-              {t("itemForm.noGroupsOption")}
-            </Check>
-          </fieldset>
+          <Show when={!suggesting()}>
+            <fieldset>
+              <legend>{t("itemForm.visibility")}</legend>
+              <Check>
+                <input
+                  type="radio"
+                  name="visibility"
+                  checked={visibility() === "all"}
+                  onChange={() => setVisibility("all")}
+                />
+                {t("itemForm.allGroups")}
+              </Check>
+              <Check>
+                <input
+                  type="radio"
+                  name="visibility"
+                  checked={visibility() === "some"}
+                  onChange={() => setVisibility("some")}
+                />
+                {t("itemForm.selectedGroups")}
+              </Check>
+              <Show when={visibility() === "some"}>
+                <div class={u.indent}>
+                  <For
+                    each={profile()?.groups}
+                    fallback={
+                      <p class={`${u.muted} ${u.small}`}>
+                        {isReady(profile) ? t("itemForm.noGroups") : t("common.loading")}
+                      </p>
+                    }
+                  >
+                    {(group) => (
+                      <Check>
+                        <input
+                          type="checkbox"
+                          checked={groupIds().includes(group.id)}
+                          onChange={(e) => toggleGroup(group.id, e.currentTarget.checked)}
+                        />
+                        {group.name}
+                      </Check>
+                    )}
+                  </For>
+                </div>
+              </Show>
+              <Check>
+                <input
+                  type="radio"
+                  name="visibility"
+                  checked={visibility() === "none"}
+                  onChange={() => setVisibility("none")}
+                />
+                {t("itemForm.noGroupsOption")}
+              </Check>
+            </fieldset>
+          </Show>
           <Show when={error()}>
             <p class={u.error} role="alert">
               {error()}

@@ -196,6 +196,20 @@
 }
 
 .item.notWanted .name,
+/* "Suggested by someone else": a quiet line above the name. */
+.suggestedNote {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.suggestedNote svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
 .notWantedNote {
   color: var(--pill-negative-ink);
 }

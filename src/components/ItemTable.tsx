@@ -45,6 +45,11 @@ export type ItemTableProps = {
   items: Item[];
   /** Your own list, or a child's list you manage: checkboxes, "Visible in" and Edit. */
   canEdit: boolean;
+  /**
+   * Whether you may edit this item. Suggestions (#191) differ from the list: their
+   * suggester edits them on someone else's list. Left out, it's `canEdit`.
+   */
+  canEditItem?: (item: Item) => boolean;
   sort: TableSort;
   onSort: (column: TableColumn) => void;
   /** Whether bought items can be told apart (never on your own list): the Bought column. */
@@ -206,7 +211,7 @@ function Row(props: { item: Item; table: ItemTableProps; columns: number }) {
       <tr>
         <td class={styles.lead}>
           <Show
-            when={table().canEdit}
+            when={table().canEdit && !item().suggested}
             fallback={
               <button
                 type="button"
@@ -237,6 +242,20 @@ function Row(props: { item: Item; table: ItemTableProps; columns: number }) {
         </td>
         <th scope="row" class={styles.name}>
           <span class={styles.nameText}>{item().name}</span>
+          <Show when={item().suggested}>
+            <span class={`${styles.note} ${u.small}`}>{t("item.suggested")}</span>
+          </Show>
+          {/* Your own suggestion on someone else's list: the last column is for buying. */}
+          <Show when={!table().canEdit && table().canEditItem?.(item())}>
+            <span class={`${styles.nameActions} ${u.small}`}>
+              <A class={u.link} href={`/items/${item().id}/edit`}>
+                <EditLabel label={t("common.edit")} of={item().name} />
+              </A>
+              <Button variant="link" danger onClick={() => table().onRemove(item())}>
+                <RemoveLabel of={item().name} />
+              </Button>
+            </span>
+          </Show>
           {/* Only others see a removed item: it stays because someone bought it. */}
           <Show when={item().removed_at}>
             <span class={`${styles.note} ${u.small}`}>
@@ -248,7 +267,11 @@ function Row(props: { item: Item; table: ItemTableProps; columns: number }) {
           <td class={styles.wanted}>
             <WantedCell
               item={item()}
-              onChange={table().canEdit ? () => table().onChangeWant(item()) : undefined}
+              onChange={
+                table().canEdit && !item().suggested
+                  ? () => table().onChangeWant(item())
+                  : undefined
+              }
             />
           </td>
         </Show>

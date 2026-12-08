@@ -71,4 +71,17 @@ describe("buildDigestEmails", () => {
     expect(email.html).toContain("&lt;Anna&gt;");
     expect(email.html).toContain("Tom &amp; Jerry");
   });
+
+  it("marks suggestions", () => {
+    const [email] = buildDigestEmails(
+      [row({ item_name: "Kite", suggested: true })],
+      "https://wishlister.example",
+    );
+    expect(email.text).toContain("- Added: Kite (suggested by someone else)");
+    const [nl] = buildDigestEmails(
+      [row({ locale: "nl", item_name: "Vlieger", suggested: true })],
+      "https://wishlister.example",
+    );
+    expect(nl.text).toContain("- Toegevoegd: Vlieger (voorgesteld door iemand anders)");
+  });
 });

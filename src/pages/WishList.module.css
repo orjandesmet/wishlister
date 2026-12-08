@@ -51,3 +51,8 @@
     display: none;
   }
 }
+
+/* "Suggest an item" on someone else's list, under the items. */
+.suggest {
+  align-items: flex-start;
+}

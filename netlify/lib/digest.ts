@@ -20,6 +20,8 @@ export type DigestRow = {
   item_name: string;
   /** A "please don't buy" entry. Missing before migration 20261021180000. */
   not_wanted?: boolean;
+  /** Suggested by someone else (#191). Missing before migration 20261208120000. */
+  suggested?: boolean;
 };
 
 type Texts = {
@@ -29,6 +31,8 @@ type Texts = {
   change: Record<Change, string>;
   /** After the item's name, for "please don't buy" entries. */
   notWanted: string;
+  /** After the item's name, for suggestions. */
+  suggested: string;
   open: string;
   unfollow: string;
   footer: string;
@@ -41,6 +45,7 @@ const texts: Record<EmailLocale, Texts> = {
     heading: (name) => `${name}'s wishlist`,
     change: { added: "Added", removed: "Removed", bought: "Someone bought" },
     notWanted: "(please don't buy)",
+    suggested: "(suggested by someone else)",
     open: "Open the list",
     unfollow: "Stop following",
     footer:
@@ -52,6 +57,7 @@ const texts: Record<EmailLocale, Texts> = {
     heading: (name) => `Het lijstje van ${name}`,
     change: { added: "Toegevoegd", removed: "Verwijderd", bought: "Iemand kocht" },
     notWanted: "(liever niet)",
+    suggested: "(voorgesteld door iemand anders)",
     open: "Lijstje openen",
     unfollow: "Niet meer volgen",
     footer:
@@ -63,7 +69,7 @@ type ListChanges = {
   id: string;
   name: string;
   unfollowToken: string;
-  changes: { change: Change; item: string; notWanted: boolean }[];
+  changes: { change: Change; item: string; notWanted: boolean; suggested: boolean }[];
 };
 
 /**
@@ -88,12 +94,19 @@ export function buildDigestEmails(rows: DigestRow[], siteUrl: string): Email[] {
       };
       follower.lists.push(list);
     }
-    list.changes.push({ change: row.change, item: row.item_name, notWanted: !!row.not_wanted });
+    list.changes.push({
+      change: row.change,
+      item: row.item_name,
+      notWanted: !!row.not_wanted,
+      suggested: !!row.suggested,
+    });
   }
 
   const site = siteBase(siteUrl);
   return [...byFollower.values()].map(({ email, locale, lists }) => {
     const t = textsFor(texts, locale);
+    const marks = (c: ListChanges["changes"][number]) =>
+      `${c.notWanted ? ` ${t.notWanted}` : ""}${c.suggested ? ` ${t.suggested}` : ""}`;
     const subject = lists.length === 1 ? t.subjectOne(lists[0].name) : t.subjectMany(lists.length);
     const listUrl = (list: ListChanges) => `${site}/lists/${list.id}`;
     const unfollowUrl = (list: ListChanges) => `${site}/unfollow/${list.unfollowToken}`;
@@ -106,7 +119,7 @@ export function buildDigestEmails(rows: DigestRow[], siteUrl: string): Email[] {
             .map(
               (c) =>
                 `<li>${t.change[c.change]}: <strong>${escapeHtml(c.item)}</strong>` +
-                `${c.notWanted ? ` ${t.notWanted}` : ""}</li>`,
+                `${marks(c)}</li>`,
             )
             .join("")}</ul>` +
           `<p><a href="${listUrl(list)}">${t.open}</a> · <a href="${unfollowUrl(list)}">${t.unfollow}</a></p>`,
@@ -118,9 +131,7 @@ export function buildDigestEmails(rows: DigestRow[], siteUrl: string): Email[] {
       ...lists.map((list) =>
         [
           t.heading(list.name),
-          ...list.changes.map(
-            (c) => `- ${t.change[c.change]}: ${c.item}${c.notWanted ? ` ${t.notWanted}` : ""}`,
-          ),
+          ...list.changes.map((c) => `- ${t.change[c.change]}: ${c.item}${marks(c)}`),
           `${t.open}: ${listUrl(list)}`,
           `${t.unfollow}: ${unfollowUrl(list)}`,
         ].join("\n"),

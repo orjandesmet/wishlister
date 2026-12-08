@@ -24,6 +24,7 @@ import {
   getCategories,
   getItem,
   getItems,
+  getMySuggestions,
   type Item,
 } from "../lib/api/items.ts";
 import { uploadPictures } from "../lib/api/pictures.ts";
@@ -111,6 +112,7 @@ const meta = {
     mocked(getOccasions).mockImplementation(async () => data.occasions);
     mocked(getNextSharedOccasion).mockImplementation(async () => data.occasions[0] ?? null);
     mocked(getItems).mockImplementation((id) => data.items(id));
+    mocked(getMySuggestions).mockImplementation(async () => data.mySuggestions);
     mocked(getItem).mockImplementation(async (id) => {
       const found = Object.values(data.lists)
         .flat()
@@ -236,6 +238,7 @@ const item = (
   image_url: null,
   item_pictures: [],
   removed_at: null,
+  suggested: false,
   ...extra,
 });
 
@@ -336,6 +339,8 @@ function sampleData() {
     ] as SecretSantaCandidate[],
     /** The people you drew, for the ribbon. */
     drawn: [] as DrawnPerson[],
+    /** The suggestions you made on someone else's list (#191). */
+    mySuggestions: [] as ItemId[],
     addItem: async (): Promise<ItemId> => "new-item" as ItemId,
     addQuickItems: async (): Promise<Item[]> => [],
   };
@@ -417,6 +422,34 @@ export const OtherList: Story = {
   beforeEach: () => localStorage.setItem("listOrder", "category"),
   render: app("/lists/anna"),
 };
+
+/**
+ * Suggestions (#191) on someone else's list: one you made (Edit and Remove), one by someone
+ * else, bought. Anna never sees either. "Suggest an item" sits under the list.
+ */
+export const OtherListWithSuggestions: Story = {
+  beforeEach: () => {
+    data.lists.anna = [
+      ...data.lists.anna,
+      item(7, "anna", "Kite with a long tail", 24.95, "Toys", { suggested: true }),
+      item(8, "anna", "Board game: Cascadia", 39.99, null, { suggested: true }),
+    ];
+    data.mySuggestions = ["item-7" as ItemId];
+    data.purchases = [
+      ...data.purchases,
+      {
+        item_id: "item-8" as ItemId,
+        bought_by: "bert" as ProfileId,
+        occasion: null,
+        delivery: null,
+      },
+    ];
+  },
+  render: app("/lists/anna"),
+};
+
+/** Suggesting something for Anna: no "how much I want it" and no groups to pick. */
+export const SuggestItem: Story = { render: app("/lists/anna/suggest") };
 
 export const OwnList: Story = {
   render: app("/lists/me"),
