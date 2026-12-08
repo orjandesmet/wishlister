@@ -499,11 +499,11 @@ export const en = {
   },
   whatsNew: {
     title: "What's new",
-    allTitle: "Everything that's new",
+    allTitle: "Changelog",
     intro: "Changed since you last opened the app:",
     gotIt: "Got it",
     close: "Close what's new",
-    showAll: "What's new",
+    showAll: "Changelog",
     upcoming: "Coming in the next version",
     newBadge: "New",
   },

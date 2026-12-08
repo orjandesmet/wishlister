@@ -490,11 +490,11 @@ export const nl: Dictionary = {
   },
   whatsNew: {
     title: "Wat is er nieuw",
-    allTitle: "Alles wat nieuw is",
+    allTitle: "Wijzigingen",
     intro: "Veranderd sinds je de app laatst opende:",
     gotIt: "Begrepen",
     close: "Sluit wat er nieuw is",
-    showAll: "Wat is er nieuw",
+    showAll: "Wijzigingen",
     upcoming: "In de volgende versie",
     newBadge: "Nieuw",
   },
