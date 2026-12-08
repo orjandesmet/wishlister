@@ -495,6 +495,7 @@ export const nl: Dictionary = {
     gotIt: "Begrepen",
     close: "Sluit wat er nieuw is",
     showAll: "Wat is er nieuw",
+    upcoming: "In de volgende versie",
     newBadge: "Nieuw",
   },
   account: {

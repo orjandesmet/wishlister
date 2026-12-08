@@ -102,3 +102,18 @@ export function shownVersion(entry: WhatsNewEntry, appVersion: string | undefine
   const version = entryVersion(entry, appVersion);
   return version === NEXT ? undefined : version;
 }
+
+/** Entries in a row that share a release, for the full list. `version` is undefined for upcoming ones. */
+export function groupByVersion(
+  entries: readonly WhatsNewEntry[],
+  appVersion: string | undefined,
+): { version: string | undefined; entries: WhatsNewEntry[] }[] {
+  const groups: { version: string | undefined; entries: WhatsNewEntry[] }[] = [];
+  for (const entry of entries) {
+    const version = shownVersion(entry, appVersion);
+    const last = groups.at(-1);
+    if (last && last.version === version) last.entries.push(entry);
+    else groups.push({ version, entries: [entry] });
+  }
+  return groups;
+}

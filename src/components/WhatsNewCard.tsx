@@ -1,6 +1,7 @@
 import { createUniqueId, For, onMount, Show } from "solid-js";
+import { Dynamic } from "solid-js/web";
 import { locale, t } from "../lib/i18n.ts";
-import { shownVersion, type WhatsNewEntry } from "../lib/whatsNew.ts";
+import { groupByVersion, type WhatsNewEntry } from "../lib/whatsNew.ts";
 import u from "../utilities.module.css";
 import { Button } from "./Button.tsx";
 import styles from "./WhatsNewCard.module.css";
@@ -8,7 +9,7 @@ import styles from "./WhatsNewCard.module.css";
 export type WhatsNewCardProps = {
   /** Newest first. */
   entries: readonly WhatsNewEntry[];
-  /** The full list from Settings: another title, and each change's version. */
+  /** The full list from Settings: another title, grouped by version. */
   all?: boolean;
   /** Got it, Escape or the close button. */
   onClose: () => void;
@@ -20,6 +21,7 @@ export type WhatsNewCardProps = {
  */
 export function WhatsNewCard(props: WhatsNewCardProps) {
   const titleId = createUniqueId();
+  const appVersion = import.meta.env.VITE_APP_VERSION;
   // oxlint-disable-next-line no-unassigned-vars
   let dialog: HTMLDialogElement | undefined;
   onMount(() => dialog?.showModal());
@@ -52,19 +54,38 @@ export function WhatsNewCard(props: WhatsNewCardProps) {
         <Show when={!props.all}>
           <p class={u.muted}>{t("whatsNew.intro")}</p>
         </Show>
-        <ul class={styles.entries}>
-          <For each={props.entries}>
-            {(entry) => (
-              <li class={styles.entry}>
-                <h3 class={styles.entryTitle}>{entry.title[locale()]}</h3>
-                <Show when={props.all && shownVersion(entry, import.meta.env.VITE_APP_VERSION)}>
-                  {(version) => <p class={`${u.muted} ${u.small}`}>{version()}</p>}
+        <div class={styles.entries}>
+          <For
+            each={
+              props.all ? groupByVersion(props.entries, appVersion) : [{ entries: props.entries }]
+            }
+          >
+            {(group) => (
+              <section class={styles.group}>
+                <Show when={props.all}>
+                  <h3 class={styles.version}>
+                    {"version" in group && group.version
+                      ? t("account.version", { version: group.version })
+                      : t("whatsNew.upcoming")}
+                  </h3>
                 </Show>
-                <p>{entry.text[locale()]}</p>
-              </li>
+                <ul class={styles.list}>
+                  <For each={group.entries}>
+                    {(entry) => (
+                      <li class={styles.entry}>
+                        {/* Under the version headings in the full list, one level deeper. */}
+                        <Dynamic component={props.all ? "h4" : "h3"} class={styles.entryTitle}>
+                          {entry.title[locale()]}
+                        </Dynamic>
+                        <p>{entry.text[locale()]}</p>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </section>
             )}
           </For>
-        </ul>
+        </div>
         {/* Focus starts on Got it, so Enter or Space closes it straight away. */}
         <Button type="submit" class={styles.ok} autofocus>
           {t("whatsNew.gotIt")}

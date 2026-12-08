@@ -4,6 +4,7 @@ import {
   BASELINE_VERSION,
   chooseShow,
   entryVersion,
+  groupByVersion,
   MAX_TOOLTIPS,
   NEXT,
   shownVersion,
@@ -106,5 +107,16 @@ describe("the whatsNew file", () => {
     for (const e of whatsNew) {
       expect(e.title.en && e.title.nl && e.text.en && e.text.nl).toBeTruthy();
     }
+  });
+});
+
+describe("groupByVersion", () => {
+  it("puts entries of one release together, upcoming ones without a version", () => {
+    const sameRelease = entry("same", "v1.2.0");
+    expect(groupByVersion([upcoming, big, sameRelease, old], "abc1234")).toEqual([
+      { version: undefined, entries: [upcoming] },
+      { version: "v1.2.0", entries: [big, sameRelease] },
+      { version: "v0.1.0", entries: [old] },
+    ]);
   });
 });

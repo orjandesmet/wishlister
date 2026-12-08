@@ -504,6 +504,7 @@ export const en = {
     gotIt: "Got it",
     close: "Close what's new",
     showAll: "What's new",
+    upcoming: "Coming in the next version",
     newBadge: "New",
   },
   account: {
