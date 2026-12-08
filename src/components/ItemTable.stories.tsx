@@ -196,6 +196,42 @@ export const OwnList: Story = {
   },
 };
 
+const suggestions: Item[] = [
+  ...items,
+  item(5, "Kite with a long tail", {
+    suggested: true,
+    category: "Toys",
+    price: 24.95,
+    price_currency: "EUR",
+  }),
+  item(6, "Board game: Cascadia", { suggested: true, price: 39.99, price_currency: "EUR" }),
+];
+
+/**
+ * Suggestions (#191) on someone else's list: marked "Suggested by someone else". The one you
+ * made has Edit and Remove under its name; the other one is bought, and you don't see by whom.
+ */
+export const Suggestions: Story = {
+  args: {
+    items: suggestions,
+    canEditItem: (i) => i.id === id(5),
+    purchase: (i) => (i.id === id(6) ? "someone" : "available"),
+  },
+};
+
+/**
+ * A child's list you manage: its suggestions can be edited, but have no checkbox (their groups
+ * can't change) and no hearts to tap.
+ */
+export const SuggestionsOnAChildsList: Story = {
+  args: {
+    items: suggestions,
+    canEdit: true,
+    canEditItem: () => true,
+    groupNames: () => [],
+  },
+};
+
 /** Picking items for a bulk action: some rows are ticked. */
 export const SelectingItems: Story = {
   args: { canEdit: true, selected: new Set<ItemId>([id(1), id(3)]) },
